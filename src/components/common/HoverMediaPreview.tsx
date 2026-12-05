@@ -161,6 +161,7 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
   const [xmemlSeq, setXmemlSeq] = useState<XmemlSequenceInfo | null>(null);
   const [activeSeqClip, setActiveSeqClip] = useState<XmemlClip | null>(null);
   const [seqClipError, setSeqClipError] = useState(false);
+  const [seqClipThumb, setSeqClipThumb] = useState<string | null>(null);
   const [imageDimensions, setImageDimensions] = useState<{ width: number; height: number } | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -347,6 +348,47 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
       videoRef.current.play().catch(() => {});
     }
   }, [item?.fullPath]);
+
+  // Extract FFmpeg frame thumbnail for the active XMEML sequence clip (covers 10-bit/XAVC/ProRes codecs)
+  useEffect(() => {
+    setSeqClipThumb(null);
+    if (!activeSeqClip) return;
+
+    const candidates: string[] = [];
+    if (activeSeqClip.localPath) candidates.push(activeSeqClip.localPath);
+    if (item?.fullPath && activeSeqClip.fileName) {
+      const sep = item.fullPath.includes('\\') ? '\\' : '/';
+      const dir = item.fullPath.slice(0, Math.max(item.fullPath.lastIndexOf('\\'), item.fullPath.lastIndexOf('/')));
+      if (dir) candidates.push(`${dir}${sep}${activeSeqClip.fileName}`);
+    }
+
+    if (candidates.length === 0) return;
+
+    for (const p of candidates) {
+      const cached = thumbnailService.getCached(p);
+      if (cached?.thumb) {
+        setSeqClipThumb(cached.thumb);
+        return;
+      }
+    }
+
+    let cancelled = false;
+    (async () => {
+      for (const p of candidates) {
+        try {
+          const res = await thumbnailService.extractVideoThumbnail(p);
+          if (!cancelled && res?.thumb) {
+            setSeqClipThumb(res.thumb);
+            return;
+          }
+        } catch {}
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSeqClip?.localPath, activeSeqClip?.fileName, item?.fullPath]);
 
   const folderStats = useMemo(() => {
     if (!item?.isDir || !folderItems) return null;
@@ -673,7 +715,14 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
                   loop
                   playsInline
                   preload="metadata"
+                  poster={seqClipThumb || undefined}
                   onError={() => setSeqClipError(true)}
+                  className="w-full h-full object-contain"
+                />
+              ) : seqClipThumb ? (
+                <img
+                  src={seqClipThumb}
+                  alt={activeSeqClip?.fileName || xmemlSeq.sequenceName}
                   className="w-full h-full object-contain"
                 />
               ) : (
@@ -683,7 +732,7 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
                     {activeSeqClip ? activeSeqClip.fileName : xmemlSeq.sequenceName}
                   </span>
                   <span className="text-[9.5px] font-mono text-neutral-500">
-                    {activeSeqClip?.localPath ? 'Preview unavailable in browser codec' : 'Sequence Timeline Overview'}
+                    {activeSeqClip?.localPath ? 'Extracting clip frame...' : 'Sequence Timeline Overview'}
                   </span>
                 </div>
               )}

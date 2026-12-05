@@ -665,7 +665,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 ? 'bg-indigo-500/18 text-indigo-300 border-indigo-400/40'
                 : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title={isHoverPreviewEnabled ? 'Hover Preview: Active' : 'Hover Preview: Off'}
+            title={isHoverPreviewEnabled ? 'Hover Preview: Active (Press H to toggle)' : 'Hover Preview: Off (Press H to toggle)'}
           >
             <Sparkles className="w-3.5 h-3.5" />
           </button>
