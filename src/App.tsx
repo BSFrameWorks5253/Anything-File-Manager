@@ -1164,8 +1164,8 @@ export function MainFileManagerApp() {
   }
 
   return (
-    <div className="flex flex-col h-screen mac-window select-none overflow-hidden transition-colors duration-200">
-      {/* ── Top Multi-Tab Workspace Bar (Only when 2+ tabs, matching macOS Finder) ── */}
+    <div className="flex flex-col h-screen afm-canvas select-none overflow-hidden transition-colors duration-300 p-2.5 gap-2.5">
+      {/* ── Top Floating Space Switcher (when 2+ spaces open) ── */}
       {tabs.length > 1 && (
         <ExplorerTabBar
           tabs={tabs}
@@ -1228,9 +1228,9 @@ export function MainFileManagerApp() {
         clipboardOp={clipboard?.operation || null}
       />
 
-      {/* Main App Workspace with Resizable Dividers */}
-      <div className="flex flex-1 min-h-0 relative">
-        {/* Left Mac Finder Sidebar */}
+      {/* Main Spatial Workspace with Floating Islands */}
+      <div className="flex flex-1 min-h-0 relative gap-2">
+        {/* Left Spatial Navigation Rail */}
         {isSidebarVisible && (
           <>
             <ExplorerSidebar
@@ -1252,16 +1252,16 @@ export function MainFileManagerApp() {
             {/* Resizable Divider between Sidebar and Main Content */}
             <div
               onMouseDown={startSidebarResize}
-              className="w-1.5 hover:w-2 bg-transparent hover:bg-indigo-500/50 active:bg-indigo-500 cursor-col-resize z-20 flex-shrink-0 transition-colors"
-              title="Drag to resize sidebar"
+              className="w-1 hover:w-1.5 rounded-full bg-transparent hover:bg-[var(--mac-accent)]/60 active:bg-[var(--mac-accent)] cursor-col-resize z-20 flex-shrink-0 transition-all"
+              title="Drag to resize navigation rail"
             />
           </>
         )}
 
-        {/* Content Area — Switchable between Grid, Table, Columns & Gallery */}
+        {/* Content Island — Switchable between Grid, Table, Columns & Gallery */}
         <div
           onContextMenu={e => handleContextMenu(e, null)}
-          className="flex-1 overflow-hidden flex flex-col mac-content min-w-0 transition-colors duration-200"
+          className="flex-1 overflow-hidden flex flex-col rounded-2xl afm-island min-w-0 transition-colors duration-200"
         >
           {/* Active Tag Filter Indicator Bar (Apple macOS Finder Style) */}
           {selectedTagColor && (
@@ -1320,9 +1320,80 @@ export function MainFileManagerApp() {
           )}
 
           {!currentPath ? (
-            <div className="flex flex-col items-center justify-center h-full text-gray-500">
-              <Film className="w-16 h-16 mb-4 opacity-20" />
-              <p className="text-base font-semibold">Select a location or drive to browse media</p>
+            <div className="flex-1 overflow-y-auto p-8 flex flex-col items-center justify-center">
+              <div className="w-full max-w-3xl space-y-8">
+                {/* Studio Launchpad Header */}
+                <div className="text-center space-y-2">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--mac-accent)]/12 border border-[var(--mac-accent)]/30 text-[var(--mac-accent)] text-[11px] font-semibold tracking-wide">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--mac-accent)] animate-pulse" />
+                    SPATIAL MEDIA STUDIO
+                  </div>
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--mac-text-primary)]">
+                    Anything File Manager
+                  </h1>
+                  <p className="text-xs sm:text-sm text-[var(--mac-text-secondary)] max-w-md mx-auto">
+                    Select a storage volume or pinned space below, or press <span className="font-mono px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[var(--mac-text-primary)]">Ctrl+P</span> to jump anywhere.
+                  </p>
+                </div>
+
+                {/* Storage Volumes Bento Grid */}
+                {drivesWithSpace.length > 0 && (
+                  <div>
+                    <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--mac-text-muted)] mb-2.5 px-1">
+                      Storage Volumes
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                      {drivesWithSpace.map(d => (
+                        <button
+                          key={d.drive}
+                          onClick={() => navigate(d.drive)}
+                          className="group text-left p-4 rounded-2xl mac-card border border-[var(--mac-border)] hover:border-[var(--mac-accent)]/60 transition-all"
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="font-display font-bold text-base text-[var(--mac-text-primary)] group-hover:text-[var(--mac-accent)] transition-colors">
+                              {d.drive.replace(/\\/g, '')}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--mac-accent)]/12 text-[var(--mac-accent)] font-semibold">
+                              {Math.round(d.usedPercent)}% used
+                            </span>
+                          </div>
+                          {d.total > 0 && (
+                            <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden mb-2">
+                              <div
+                                className="h-full rounded-full bg-[var(--mac-accent)] transition-all duration-500"
+                                style={{ width: `${d.usedPercent}%` }}
+                              />
+                            </div>
+                          )}
+                          <div className="text-[11px] font-mono text-[var(--mac-text-muted)]">
+                            {d.total > 0 ? `${Math.round(d.free / 1073741824)} GB free` : 'Local Volume'}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Pinned Spaces Pills */}
+                {quickAccess.length > 0 && (
+                  <div>
+                    <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--mac-text-muted)] mb-2.5 px-1">
+                      Pinned Spaces
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {quickAccess.map(q => (
+                        <button
+                          key={q.path}
+                          onClick={() => navigate(q.path)}
+                          className="px-3.5 py-2 rounded-xl mac-card border border-[var(--mac-border)] hover:border-[var(--mac-accent)]/50 text-xs font-semibold text-[var(--mac-text-primary)] hover:text-[var(--mac-accent)] transition-all"
+                        >
+                          {q.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ) : isDualPane ? (
             <DualPaneSplitView
@@ -1461,7 +1532,7 @@ export function MainFileManagerApp() {
         {isInspectorOpen && (
           <div
             onMouseDown={startInspectorResize}
-            className="w-1.5 hover:w-2 bg-transparent hover:bg-indigo-500/50 active:bg-indigo-500 cursor-col-resize z-20 flex-shrink-0 transition-colors"
+            className="w-1 hover:w-1.5 rounded-full bg-transparent hover:bg-[var(--mac-accent)]/60 active:bg-[var(--mac-accent)] cursor-col-resize z-20 flex-shrink-0 transition-all"
             title="Drag to resize inspector panel"
           />
         )}

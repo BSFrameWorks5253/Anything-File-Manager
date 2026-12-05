@@ -1,169 +1,147 @@
 @import "tailwindcss";
 
 :root {
-  --mac-accent: #0a84ff;
+  --mac-accent: #06b6d4;
+  --afm-accent: var(--mac-accent);
+  --afm-accent-glow: color-mix(in srgb, var(--mac-accent) 26%, transparent);
 
-  /* Native Dark Mode (Neutral Charcoal / Graphite) */
-  --mac-bg-window: #18181b;
-  --mac-bg-sidebar: #1c1c1f;
-  --mac-bg-header: #202023;
-  --mac-bg-content: #141416;
-  --mac-bg-card: #1f1f23;
-  --mac-bg-card-hover: #27272b;
-  --mac-bg-input: rgba(255, 255, 255, 0.06);
-  --mac-border: rgba(255, 255, 255, 0.08);
-  --mac-border-subtle: rgba(255, 255, 255, 0.05);
-  --mac-text-primary: #f4f4f5;
-  --mac-text-secondary: #a1a1aa;
-  --mac-text-muted: #71717a;
-  --mac-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --mac-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  /* Obsidian Spatial Studio (Default Dark) */
+  --mac-bg-window: #07090e;
+  --mac-bg-sidebar: rgba(15, 19, 29, 0.86);
+  --mac-bg-header: rgba(17, 22, 34, 0.88);
+  --mac-bg-content: rgba(12, 15, 23, 0.84);
+  --mac-bg-card: rgba(21, 26, 40, 0.82);
+  --mac-bg-card-hover: rgba(29, 36, 54, 0.94);
+  --mac-bg-input: rgba(255, 255, 255, 0.055);
+  --mac-border: rgba(255, 255, 255, 0.085);
+  --mac-border-subtle: rgba(255, 255, 255, 0.045);
+  --mac-text-primary: #f1f5f9;
+  --mac-text-secondary: #94a3b8;
+  --mac-text-muted: #64748b;
+  --mac-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  --mac-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  --afm-rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --afm-dot-color: rgba(148, 163, 184, 0.11);
 }
 
 html[data-theme="light"],
 .light-mode {
-  /* macOS Sonoma / Sequoia Light — High Contrast & Razor Sharp */
-  --mac-bg-window: #ebebf0;
-  --mac-bg-sidebar: #f2f2f7;
-  --mac-bg-header: #f8f8fa;
-  --mac-bg-content: #ffffff;
+  /* Alabaster Gallery Studio (Light) */
+  --mac-bg-window: #edece7;
+  --mac-bg-sidebar: rgba(252, 251, 248, 0.92);
+  --mac-bg-header: rgba(255, 255, 255, 0.94);
+  --mac-bg-content: rgba(255, 255, 255, 0.9);
   --mac-bg-card: #ffffff;
-  --mac-bg-card-hover: #f1f1f5;
-  --mac-bg-input: rgba(0, 0, 0, 0.05);
-  --mac-border: rgba(0, 0, 0, 0.12);
-  --mac-border-subtle: rgba(0, 0, 0, 0.06);
-  --mac-text-primary: #1c1c1e;
-  --mac-text-secondary: #3a3a3c;
-  --mac-text-muted: #636366;
-  --mac-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  --mac-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  --mac-bg-card-hover: #f5f5f2;
+  --mac-bg-input: rgba(15, 23, 42, 0.05);
+  --mac-border: rgba(15, 23, 42, 0.09);
+  --mac-border-subtle: rgba(15, 23, 42, 0.05);
+  --mac-text-primary: #0f172a;
+  --mac-text-secondary: #475569;
+  --mac-text-muted: #64748b;
+  --mac-shadow: 0 14px 34px rgba(15, 23, 42, 0.07);
+  --mac-card-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --afm-rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --afm-dot-color: rgba(15, 23, 42, 0.07);
 }
 
-/* ── Light Mode High-Contrast Rules ── */
 html[data-theme="light"] {
   color-scheme: light;
 }
 
+/* Light-mode semantic legibility overrides */
 html[data-theme="light"] .text-amber-300,
 html[data-theme="light"] .text-amber-400 {
   color: #b45309 !important;
 }
-
 html[data-theme="light"] .text-purple-300,
 html[data-theme="light"] .text-purple-400 {
   color: #6b21a8 !important;
 }
-
 html[data-theme="light"] .text-rose-300,
 html[data-theme="light"] .text-rose-400 {
   color: #be123c !important;
 }
-
 html[data-theme="light"] .text-blue-300,
 html[data-theme="light"] .text-blue-400 {
   color: #1d4ed8 !important;
 }
-
 html[data-theme="light"] .text-emerald-300,
 html[data-theme="light"] .text-emerald-400 {
   color: #047857 !important;
 }
-
 html[data-theme="light"] .text-sky-300,
 html[data-theme="light"] .text-sky-400 {
   color: #0369a1 !important;
 }
-
+html[data-theme="light"] .text-cyan-300,
+html[data-theme="light"] .text-cyan-400 {
+  color: #0e7490 !important;
+}
 html[data-theme="light"] .text-gray-400,
 html[data-theme="light"] .text-neutral-400 {
-  color: #636366 !important;
+  color: #64748b !important;
 }
-
 html[data-theme="light"] .text-gray-500,
 html[data-theme="light"] .text-neutral-500 {
-  color: #48484a !important;
+  color: #475569 !important;
 }
-
 html[data-theme="light"] .text-gray-300,
 html[data-theme="light"] .text-neutral-300 {
-  color: #2c2c2e !important;
+  color: #334155 !important;
 }
-
 html[data-theme="light"] select option {
   background-color: #ffffff;
-  color: #1c1c1e;
+  color: #0f172a;
 }
-
 html[data-theme="light"] .border-white\/10 {
-  border-color: rgba(0, 0, 0, 0.12) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
 }
-
 html[data-theme="light"] .border-white\/20 {
-  border-color: rgba(0, 0, 0, 0.18) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
 }
-
 html[data-theme="light"] .bg-black\/40 {
-  background-color: rgba(245, 245, 247, 0.95) !important;
+  background-color: rgba(248, 248, 246, 0.96) !important;
 }
-
 html[data-theme="light"] .bg-black\/60 {
-  background-color: rgba(0, 0, 0, 0.35) !important;
+  background-color: rgba(15, 23, 42, 0.35) !important;
 }
-
 html[data-theme="light"] .bg-\[\#141620\],
 html[data-theme="light"] .bg-\[\#151824\] {
-  background-color: #f7f7f9 !important;
-  color: #1c1c1e !important;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
 }
-
 html[data-theme="light"] .text-white\/80,
 html[data-theme="light"] .text-white\/90 {
-  color: #1c1c1e !important;
-}
-
-html[data-theme="light"] tr.bg-\[\#007AFF\] .text-white\/90,
-html[data-theme="light"] tr.bg-\[\#007AFF\] .text-white\/80 {
-  color: rgba(255, 255, 255, 0.95) !important;
-}
-
-html[data-theme="light"] .bg-purple-500\/15,
-html[data-theme="light"] .bg-purple-500\/20 {
-  background-color: rgba(147, 51, 234, 0.12) !important;
-}
-
-html[data-theme="light"] .bg-amber-500\/15,
-html[data-theme="light"] .bg-amber-500\/20 {
-  background-color: rgba(245, 158, 11, 0.14) !important;
-}
-
-html[data-theme="light"] .bg-blue-500\/15,
-html[data-theme="light"] .bg-blue-500\/20 {
-  background-color: rgba(37, 99, 235, 0.12) !important;
-}
-
-html[data-theme="light"] .bg-rose-500\/15,
-html[data-theme="light"] .bg-rose-500\/20 {
-  background-color: rgba(225, 29, 72, 0.12) !important;
+  color: #0f172a !important;
 }
 
 body {
   margin: 0;
   background-color: var(--mac-bg-window);
   color: var(--mac-text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
   user-select: none;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.font-display {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+}
+
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* macOS Smooth Scrollbar */
+/* Precision Scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -176,12 +154,63 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 120, 130, 0.4);
+  background: color-mix(in srgb, var(--mac-accent) 45%, transparent);
 }
 
-/* Custom utility classes */
-.mac-window {
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ── Spatial Monolith Canvas & Floating Islands ── */
+.afm-canvas {
   background-color: var(--mac-bg-window);
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--mac-accent) 13%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(99, 102, 241, 0.11) 0%, transparent 40%),
+    radial-gradient(var(--afm-dot-color) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+  color: var(--mac-text-primary);
+}
+
+.afm-island {
+  background-color: var(--mac-bg-content);
+  border: 1px solid var(--mac-border);
+  box-shadow: var(--mac-shadow), var(--afm-rim-highlight);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.afm-island-sidebar {
+  background-color: var(--mac-bg-sidebar);
+  border: 1px solid var(--mac-border);
+  box-shadow: var(--mac-shadow), var(--afm-rim-highlight);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
+.afm-capsule {
+  background-color: var(--mac-bg-header);
+  border: 1px solid var(--mac-border);
+  box-shadow: var(--mac-shadow), var(--afm-rim-highlight);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+.afm-dock {
+  background-color: var(--mac-bg-header);
+  border: 1px solid var(--mac-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), var(--afm-rim-highlight);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+/* Legacy class compatibility mapped to new Spatial system */
+.mac-window {
+  background-color: transparent;
   color: var(--mac-text-primary);
 }
 
@@ -208,17 +237,19 @@ html[data-theme="light"] .mac-menu {
 }
 
 .mac-content {
-  background-color: var(--mac-bg-content);
+  background-color: transparent;
 }
 
 .mac-card {
   background-color: var(--mac-bg-card);
   border-color: var(--mac-border);
-  box-shadow: var(--mac-card-shadow);
+  box-shadow: var(--mac-card-shadow), var(--afm-rim-highlight);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .mac-card:hover {
   background-color: var(--mac-bg-card-hover);
+  border-color: color-mix(in srgb, var(--mac-accent) 42%, var(--mac-border));
 }
 
 .mac-border {
@@ -237,32 +268,26 @@ html[data-theme="light"] .mac-menu {
   color: var(--mac-text-muted);
 }
 
-/* ── macOS Spring-Loaded Folders Animations ── */
+/* ── Kinetic Spring-Loaded Drop Target Animation ── */
 @keyframes macSpringPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(0, 113, 227, 0.65);
+    box-shadow: 0 0 0 0 var(--afm-accent-glow);
     transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 0 7px rgba(0, 113, 227, 0.35);
-    transform: scale(1.035);
+    box-shadow: 0 0 0 8px var(--afm-accent-glow);
+    transform: scale(1.03);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 113, 227, 0);
+    box-shadow: 0 0 0 0 transparent;
     transform: scale(1);
   }
 }
 
 .mac-spring-target {
-  animation: macSpringPulse 0.55s cubic-bezier(0.16, 1, 0.3, 1) infinite !important;
+  animation: macSpringPulse 0.6s cubic-bezier(0.16, 1, 0.3, 1) infinite !important;
   border-color: var(--mac-accent) !important;
-  background-color: rgba(0, 113, 227, 0.16) !important;
+  background-color: color-mix(in srgb, var(--mac-accent) 16%, transparent) !important;
   position: relative;
   z-index: 25;
-}
-
-.mac-spring-flash {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  background-color: rgba(0, 113, 227, 0.35) !important;
-  transform: scale(1.05) !important;
 }

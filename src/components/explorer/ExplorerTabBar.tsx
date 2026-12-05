@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, Layers } from 'lucide-react';
 import { MacFolderIcon } from '../common/MacIcons';
 
 export interface TabData {
@@ -25,23 +25,32 @@ export const ExplorerTabBar: React.FC<ExplorerTabBarProps> = ({
   onNewTab
 }) => {
   return (
-    <div className="flex items-center px-3 pt-1.5 bg-[#e8e8ed] dark:bg-[#1a1b22] border-b border-black/10 dark:border-white/10 select-none overflow-x-auto no-scrollbar gap-1.5 flex-shrink-0 transition-colors">
-      <div className="flex items-center gap-1 flex-1 min-w-0">
+    <div className="flex items-center px-3 pt-2.5 pb-0.5 select-none overflow-x-auto no-scrollbar gap-2 flex-shrink-0">
+      <div className="flex items-center gap-1.5 px-2 py-1 rounded-xl afm-capsule max-w-full overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 px-2 text-[10px] font-bold uppercase tracking-widest text-[var(--mac-text-muted)] border-r border-[var(--mac-border)] pr-2.5 mr-0.5">
+          <Layers className="w-3 h-3 text-[var(--mac-accent)]" />
+          <span className="hidden sm:inline">Spaces</span>
+        </div>
+
         {tabs.map(tab => {
           const isActive = tab.id === activeTabId;
-          const displayTitle = tab.title || (tab.path ? tab.path.split(/[\\/]/).filter(Boolean).pop() || tab.path : 'This PC');
+          const displayTitle =
+            tab.title || (tab.path ? tab.path.split(/[\\/]/).filter(Boolean).pop() || tab.path : 'Home');
 
           return (
             <div
               key={tab.id}
               onClick={() => onSelectTab(tab.id)}
-              className={`group relative flex items-center gap-2 px-3 py-1.5 rounded-t-xl text-xs cursor-pointer transition-all max-w-[200px] min-w-[110px] truncate border-t border-x ${
+              className={`group relative flex items-center gap-2 px-3 py-1 rounded-lg text-xs cursor-pointer transition-all max-w-[200px] min-w-[110px] ${
                 isActive
-                  ? 'bg-white dark:bg-[#282a36] text-neutral-900 dark:text-neutral-100 font-semibold shadow-xs border-black/15 dark:border-white/15'
-                  : 'bg-black/[0.04] dark:bg-white/[0.04] text-neutral-600 dark:text-neutral-400 hover:bg-black/[0.08] dark:hover:bg-white/[0.08] hover:text-neutral-900 dark:hover:text-neutral-100 border-transparent'
+                  ? 'bg-[var(--mac-accent)]/15 text-[var(--mac-text-primary)] font-semibold border border-[var(--mac-accent)]/40 shadow-xs'
+                  : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)] border border-transparent'
               }`}
-              title={tab.path || 'This PC'}
+              title={tab.path || 'Studio Home'}
             >
+              {isActive && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--mac-accent)] shadow-[0_0_8px_var(--mac-accent)] flex-shrink-0" />
+              )}
               <MacFolderIcon size={14} className="flex-shrink-0" />
               <span className="truncate flex-1 text-[11.5px]">{displayTitle}</span>
 
@@ -52,7 +61,7 @@ export const ExplorerTabBar: React.FC<ExplorerTabBarProps> = ({
                     onCloseTab(tab.id);
                   }}
                   className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/15 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
-                  title="Close Tab (Ctrl+W)"
+                  title="Close Space (Ctrl+W)"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -61,13 +70,13 @@ export const ExplorerTabBar: React.FC<ExplorerTabBarProps> = ({
           );
         })}
 
-        {/* Plus / New Tab button */}
         <button
           onClick={onNewTab}
-          className="p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white transition-colors ml-1"
-          title="New Tab (Ctrl+T)"
+          className="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[var(--mac-text-muted)] hover:text-[var(--mac-accent)] transition-colors text-[11px] font-medium flex-shrink-0"
+          title="New Space (Ctrl+T)"
         >
           <Plus className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">New</span>
         </button>
       </div>
     </div>

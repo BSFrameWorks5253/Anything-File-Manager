@@ -315,12 +315,12 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
       onClick={onClick}
       onDoubleClick={onOpen}
       onContextMenu={onContextMenu}
-      className={`group relative flex flex-col items-center justify-start p-2 rounded-xl cursor-pointer select-none transition-all duration-150 w-full self-start flex-shrink-0 overflow-hidden ${cardHeight} ${cardMaxWidth} ${
+      className={`group relative flex flex-col items-center justify-start p-2.5 rounded-2xl border cursor-pointer select-none transition-all duration-200 w-full self-start flex-shrink-0 overflow-hidden ${cardHeight} ${cardMaxWidth} ${
         isSpringTarget ? 'mac-spring-target' : ''
       } ${
         isSelected
-          ? 'bg-black/[0.06] dark:bg-white/[0.08] ring-1 ring-[var(--mac-accent)]/40 shadow-sm'
-          : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+          ? 'bg-[var(--mac-accent)]/12 border-[var(--mac-accent)]/60 ring-1 ring-[var(--mac-accent)]/40 shadow-[0_8px_24px_var(--afm-accent-glow)]'
+          : 'border-transparent hover:border-[var(--mac-border)] hover:bg-[var(--mac-bg-card-hover)] hover:-translate-y-0.5'
       } ${item.isHidden ? 'opacity-55 hover:opacity-100' : ''} ${isCut ? 'opacity-40 filter grayscale-[40%]' : ''}`}
     >
       {/* ── Apple Style Color Tag Badge ── */}
@@ -537,17 +537,17 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
           />
         ) : (
           <span
-            className={`text-xs leading-snug line-clamp-2 px-1.5 py-0.5 rounded transition-all break-words ${labelMaxWidth} ${
+            className={`text-xs leading-snug line-clamp-2 px-2 py-0.5 rounded-lg transition-all break-words ${labelMaxWidth} ${
               isSelected
-                ? 'bg-[var(--mac-accent)] text-white font-medium shadow-sm'
-                : 'text-[var(--mac-text-primary)] font-normal group-hover:text-[var(--mac-accent)]'
+                ? 'bg-[var(--mac-accent)] text-white font-semibold shadow-sm'
+                : 'text-[var(--mac-text-primary)] font-medium group-hover:text-[var(--mac-accent)]'
             }`}
             title={item.name}
           >
             {item.name}
           </span>
         )}
-        <span className="text-[10.5px] text-[var(--mac-text-muted)] mt-0.5 font-normal tracking-tight">
+        <span className="text-[10px] font-mono text-[var(--mac-text-muted)] mt-0.5 tracking-tight">
           {item.isDir
             ? (item.childCount !== undefined ? `${item.childCount} ${item.childCount === 1 ? 'item' : 'items'}` : 'Folder')
             : formatBytes(item.size)}

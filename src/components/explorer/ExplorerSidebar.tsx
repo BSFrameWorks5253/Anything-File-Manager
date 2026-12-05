@@ -8,9 +8,10 @@ import {
   Film,
   FileText,
   Clock,
-  Layers,
-  Tag,
-  X
+  Sparkles,
+  X,
+  Compass,
+  Zap
 } from 'lucide-react';
 import { FsItem, QuickAccessItem, DriveInfo, FilterCategory } from '../../types';
 import { mediaService } from '../../services';
@@ -51,7 +52,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   filterCategory,
   onSetFilterCategory,
   onSelectPath,
-  width = 240,
+  width = 250,
   colorTags = {},
   selectedTagColor = null,
   onSelectTagColor,
@@ -73,7 +74,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       springTimerRef.current = setTimeout(() => {
         onSelectPath(fullPath);
         setSpringHoverPath(null);
-      }, 500); // 500ms spring-loaded folder delay
+      }, 500);
     }
   };
 
@@ -120,22 +121,24 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       }
     }
   };
-  const getIconForQuickAccess = (icon: string) => {
+
+  const getIconForQuickAccess = (icon: string, active: boolean) => {
+    const cls = active ? 'w-3.5 h-3.5 text-[var(--mac-accent)]' : 'w-3.5 h-3.5 text-[var(--mac-text-muted)]';
     switch (icon) {
       case 'home':
-        return <Home className="w-4 h-4 text-sky-500" />;
+        return <Home className={cls} />;
       case 'desktop':
-        return <Monitor className="w-4 h-4 text-sky-500" />;
+        return <Monitor className={cls} />;
       case 'downloads':
-        return <Download className="w-4 h-4 text-sky-500" />;
+        return <Download className={cls} />;
       case 'pictures':
-        return <ImageIcon className="w-4 h-4 text-cyan-500" />;
+        return <ImageIcon className={cls} />;
       case 'videos':
-        return <Film className="w-4 h-4 text-purple-500" />;
+        return <Film className={cls} />;
       case 'documents':
-        return <FileText className="w-4 h-4 text-amber-500" />;
+        return <FileText className={cls} />;
       default:
-        return <MacFolderIcon size={16} />;
+        return <MacFolderIcon size={15} />;
     }
   };
 
@@ -146,7 +149,6 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
     return normCur === normP;
   };
 
-  // Count tags in current view or system
   const tagCounts = React.useMemo(() => {
     const counts: Record<string, number> = {};
     for (const color of Object.values(colorTags)) {
@@ -156,235 +158,241 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
   }, [colorTags]);
 
   return (
-    <div
+    <aside
       style={{ width: `${width}px` }}
-      className="flex-shrink-0 border-r mac-sidebar overflow-y-auto flex flex-col p-3 select-none text-[var(--mac-text-primary)] transition-colors duration-200"
+      className="flex-shrink-0 rounded-2xl afm-island-sidebar overflow-y-auto flex flex-col p-3 gap-4 select-none text-[var(--mac-text-primary)] transition-colors duration-200"
     >
-      {/* ── App Brand Anchor ── */}
-      <div className="flex items-center gap-2 px-2 pb-2.5 mb-2 border-b border-[var(--mac-border-subtle)]">
-        <img
-          src="./favicon.png"
-          alt="Anything File Manager"
-          className="w-5 h-5 rounded-md flex-shrink-0"
-        />
-        <span className="text-[12.5px] font-semibold tracking-tight text-[var(--mac-text-primary)] truncate">
-          Anything
-        </span>
+      {/* ── Section 1: Media Spectrum 2x2 Matrix ── */}
+      <div>
+        <div className="px-1.5 pb-2 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">
+          <Sparkles className="w-3 h-3 text-[var(--mac-accent)]" />
+          <span>Media Spectrum</span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {[
+            { id: 'all' as FilterCategory, label: 'All', icon: Sparkles, activeCls: 'border-[var(--mac-accent)]/50 bg-[var(--mac-accent)]/15 text-[var(--mac-text-primary)]' },
+            { id: 'photo' as FilterCategory, label: 'Stills', icon: ImageIcon, activeCls: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300' },
+            { id: 'video' as FilterCategory, label: 'Motion', icon: Film, activeCls: 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300' },
+            { id: 'timelapse' as FilterCategory, label: 'Lapse', icon: Clock, activeCls: 'border-amber-500/50 bg-amber-500/15 text-amber-300' }
+          ].map(item => {
+            const Icon = item.icon;
+            const active = filterCategory === item.id && !selectedTagColor;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  onSelectTagColor?.(null);
+                  onSetFilterCategory(item.id);
+                }}
+                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all ${
+                  active
+                    ? item.activeCls + ' shadow-xs'
+                    : 'border-[var(--mac-border-subtle)] bg-black/[0.03] dark:bg-white/[0.025] text-[var(--mac-text-secondary)] hover:bg-black/[0.06] dark:hover:bg-white/[0.06] hover:text-[var(--mac-text-primary)]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ── Section 1: Favorites (Apple macOS Finder Standard) ── */}
-      <div className="px-2 pt-1 pb-1.5 text-[10.5px] font-bold text-[var(--mac-text-muted)] uppercase tracking-wider flex items-center justify-between">
-        <span>Favorites</span>
-      </div>
-      <div className="space-y-0.5 mb-4">
-        {quickAccess.map(item => {
-          const active = isPathActive(item.path);
-          const isSpringTarget = springHoverPath === item.path;
-          return (
-            <button
-              key={item.path}
-              onClick={() => {
-                onSelectTagColor?.(null);
-                onSelectPath(item.path);
-              }}
-              onDragOver={e => handleDragOverItem(e, item.path)}
-              onDragLeave={e => handleDragLeaveItem(e, item.path)}
-              onDrop={e => handleDropOnItem(e, item.path)}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                isSpringTarget
-                  ? 'mac-spring-target'
-                  : active && !selectedTagColor
-                  ? 'bg-[var(--mac-accent)] text-white shadow-sm font-semibold'
-                  : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-              }`}
-            >
-              {getIconForQuickAccess(item.icon)}
-              <span className="truncate">{item.name}</span>
-            </button>
-          );
-        })}
+      {/* ── Section 2: Pinned Spaces (Quick Access) ── */}
+      <div>
+        <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">
+          <Compass className="w-3 h-3 text-[var(--mac-accent)]" />
+          <span>Pinned Spaces</span>
+        </div>
+        <div className="space-y-0.5">
+          {quickAccess.map(item => {
+            const active = isPathActive(item.path);
+            const isSpringTarget = springHoverPath === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => {
+                  onSelectTagColor?.(null);
+                  onSelectPath(item.path);
+                }}
+                onDragOver={e => handleDragOverItem(e, item.path)}
+                onDragLeave={e => handleDragLeaveItem(e, item.path)}
+                onDrop={e => handleDropOnItem(e, item.path)}
+                className={`relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                  isSpringTarget
+                    ? 'mac-spring-target'
+                    : active && !selectedTagColor
+                    ? 'bg-[var(--mac-accent)]/14 text-[var(--mac-text-primary)] font-semibold border border-[var(--mac-accent)]/35'
+                    : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)] border border-transparent'
+                }`}
+              >
+                {active && !selectedTagColor && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-r-full bg-[var(--mac-accent)] shadow-[0_0_8px_var(--mac-accent)]" />
+                )}
+                {getIconForQuickAccess(item.icon, active && !selectedTagColor)}
+                <span className="truncate">{item.name}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ── Section 2: Locations & Drives (macOS Finder Style) ── */}
-      <div className="px-2 pb-1.5 text-[10.5px] font-bold text-[var(--mac-text-muted)] uppercase tracking-wider flex items-center justify-between">
-        <span>Locations</span>
-      </div>
-      <div className="space-y-1 mb-4">
-        {drivesWithSpace.map(d => {
-          const active = currentPath.toLowerCase().startsWith(d.drive.toLowerCase());
-          const isSpringTarget = springHoverPath === d.drive;
-          return (
-            <button
-              key={d.drive}
-              onClick={() => {
-                onSelectTagColor?.(null);
-                onSelectPath(d.drive);
-              }}
-              onDragOver={e => handleDragOverItem(e, d.drive)}
-              onDragLeave={e => handleDragLeaveItem(e, d.drive)}
-              onDrop={e => handleDropOnItem(e, d.drive)}
-              className={`w-full flex flex-col p-2 rounded-xl text-xs transition-all ${
-                isSpringTarget
-                  ? 'mac-spring-target'
-                  : active && !selectedTagColor
-                  ? 'bg-blue-600/15 border border-blue-500/40 text-blue-300'
-                  : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-              }`}
-            >
-              <div className="flex items-center justify-between w-full mb-1">
-                <div className="flex items-center gap-2 font-semibold">
-                  <HardDrive className={`w-4 h-4 ${active ? 'text-blue-400' : 'text-gray-400'}`} />
-                  <span className="truncate">{d.drive.replace(/\\/g, '')}</span>
+      {/* ── Section 3: Storage Volumes ── */}
+      <div>
+        <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">
+          <HardDrive className="w-3 h-3 text-[var(--mac-accent)]" />
+          <span>Volumes</span>
+        </div>
+        <div className="space-y-1.5">
+          {drivesWithSpace.map(d => {
+            const active = currentPath.toLowerCase().startsWith(d.drive.toLowerCase());
+            const isSpringTarget = springHoverPath === d.drive;
+            return (
+              <button
+                key={d.drive}
+                onClick={() => {
+                  onSelectTagColor?.(null);
+                  onSelectPath(d.drive);
+                }}
+                onDragOver={e => handleDragOverItem(e, d.drive)}
+                onDragLeave={e => handleDragLeaveItem(e, d.drive)}
+                onDrop={e => handleDropOnItem(e, d.drive)}
+                className={`w-full flex flex-col p-2.5 rounded-xl text-xs transition-all border ${
+                  isSpringTarget
+                    ? 'mac-spring-target'
+                    : active && !selectedTagColor
+                    ? 'bg-[var(--mac-accent)]/12 border-[var(--mac-accent)]/40 text-[var(--mac-text-primary)]'
+                    : 'border-[var(--mac-border-subtle)] bg-black/[0.025] dark:bg-white/[0.02] text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)]'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1.5">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        active ? 'bg-[var(--mac-accent)] shadow-[0_0_8px_var(--mac-accent)]' : 'bg-[var(--mac-text-muted)]/50'
+                      }`}
+                    />
+                    <span className="font-display tracking-tight truncate">{d.drive.replace(/\\/g, '')}</span>
+                  </div>
+                  {d.total > 0 && (
+                    <span className="text-[10px] text-[var(--mac-text-muted)] font-mono">
+                      {formatBytes(d.free)} free
+                    </span>
+                  )}
                 </div>
                 {d.total > 0 && (
-                  <span className="text-[10px] text-[var(--mac-text-muted)] font-mono">
-                    {formatBytes(d.free)} free
-                  </span>
+                  <div className="w-full bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        d.usedPercent > 90
+                          ? 'bg-rose-500'
+                          : d.usedPercent > 75
+                          ? 'bg-amber-400'
+                          : 'bg-[var(--mac-accent)]'
+                      }`}
+                      style={{ width: `${d.usedPercent}%` }}
+                    />
+                  </div>
                 )}
-              </div>
-              {d.total > 0 && (
-                <div className="w-full bg-black/10 dark:bg-white/10 h-1 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      d.usedPercent > 90
-                        ? 'bg-rose-500'
-                        : d.usedPercent > 75
-                        ? 'bg-amber-400'
-                        : 'bg-blue-500'
-                    }`}
-                    style={{ width: `${d.usedPercent}%` }}
-                  />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Section 4: Smart Lenses ── */}
+      <div>
+        <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center justify-between">
+          <span className="flex items-center gap-1.5">
+            <Zap className="w-3 h-3 text-[var(--mac-accent)]" />
+            <span>Smart Lenses</span>
+          </span>
+          {smartFilter && (
+            <button
+              onClick={() => onSelectSmartFilter?.(null)}
+              className="text-[10px] font-bold text-[var(--mac-accent)] hover:underline flex items-center gap-0.5 lowercase tracking-normal"
+              title="Clear smart filter"
+            >
+              <X className="w-3 h-3" />
+              <span>clear</span>
+            </button>
+          )}
+        </div>
+        <div className="space-y-1">
+          {[
+            { id: 'hfr', label: 'High Frame Rate', icon: <Film className="w-3.5 h-3.5 text-rose-400" />, badge: '60+fps' },
+            { id: 'raw', label: 'RAW Stills', icon: <ImageIcon className="w-3.5 h-3.5 text-amber-400" />, badge: '.RAW' },
+            { id: 'recent', label: 'Recent Shoots', icon: <Clock className="w-3.5 h-3.5 text-cyan-400" />, badge: '48h' },
+            { id: 'large', label: 'Large Clips', icon: <HardDrive className="w-3.5 h-3.5 text-indigo-400" />, badge: '>2GB' }
+          ].map(s => {
+            const isSelected = smartFilter === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => {
+                  onSelectTagColor?.(null);
+                  onSelectSmartFilter?.(isSelected ? null : s.id);
+                }}
+                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all border ${
+                  isSelected
+                    ? 'bg-indigo-500/20 border-indigo-400/45 text-[var(--mac-text-primary)] font-semibold shadow-xs'
+                    : 'border-transparent text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)]'
+                }`}
+              >
+                <div className="flex items-center gap-2 truncate">
+                  {s.icon}
+                  <span className="truncate">{s.label}</span>
                 </div>
-              )}
-            </button>
-          );
-        })}
+                <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10 text-[var(--mac-text-muted)] flex-shrink-0">
+                  {s.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ── Section: Smart Searches (macOS Smart Folders) ── */}
-      <div className="px-2 pb-1.5 text-[10.5px] font-bold text-[var(--mac-text-muted)] uppercase tracking-wider flex items-center justify-between">
-        <span>Smart Searches</span>
-        {smartFilter && (
-          <button
-            onClick={() => onSelectSmartFilter?.(null)}
-            className="text-[10px] font-bold text-sky-400 hover:text-sky-300 flex items-center gap-0.5 lowercase tracking-normal"
-            title="Clear smart filter"
-          >
-            <X className="w-3 h-3" />
-            <span>clear</span>
-          </button>
-        )}
-      </div>
-      <div className="space-y-0.5 mb-4">
-        {[
-          { id: 'hfr', label: 'High Frame Rate (60+)', icon: <Film className="w-3.5 h-3.5 opacity-80" /> },
-          { id: 'raw', label: 'RAW Stills', icon: <ImageIcon className="w-3.5 h-3.5 opacity-80" /> },
-          { id: 'recent', label: 'Recent (48h)', icon: <Clock className="w-3.5 h-3.5 opacity-80" /> },
-          { id: 'large', label: 'Large Files (> 2 GB)', icon: <HardDrive className="w-3.5 h-3.5 opacity-80" /> }
-        ].map(s => {
-          const isSelected = smartFilter === s.id;
-          return (
+      {/* ── Section 5: Chroma Labels (Compact Swatch Bar) ── */}
+      <div className="mt-auto pt-2 border-t border-[var(--mac-border-subtle)]">
+        <div className="px-1 pb-2 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center justify-between">
+          <span>Chroma Labels</span>
+          {selectedTagColor && (
             <button
-              key={s.id}
-              onClick={() => {
-                onSelectTagColor?.(null);
-                onSelectSmartFilter?.(isSelected ? null : s.id);
-              }}
-              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                isSelected
-                  ? 'bg-[var(--mac-accent)] text-white font-semibold'
-                  : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-              }`}
+              onClick={() => onSelectTagColor?.(null)}
+              className="text-[10px] font-bold text-[var(--mac-accent)] hover:underline flex items-center gap-0.5 lowercase tracking-normal"
             >
-              {s.icon}
-              <span className="truncate">{s.label}</span>
+              <X className="w-3 h-3" />
+              <span>reset</span>
             </button>
-          );
-        })}
-      </div>
-
-      {/* ── Section 3: macOS Finder Color Tags ── */}
-      <div className="px-2 pb-1.5 text-[10.5px] font-bold text-[var(--mac-text-muted)] uppercase tracking-wider flex items-center justify-between">
-        <span>Tags</span>
-        {selectedTagColor && (
-          <button
-            onClick={() => onSelectTagColor?.(null)}
-            className="text-[10px] font-bold text-sky-400 hover:text-sky-300 flex items-center gap-0.5 lowercase tracking-normal"
-            title="Clear tag filter"
-          >
-            <X className="w-3 h-3" />
-            <span>clear</span>
-          </button>
-        )}
-      </div>
-      <div className="space-y-0.5 mb-4">
-        {APPLE_TAGS.map(t => {
-          const isSelected = selectedTagColor?.toLowerCase() === t.color.toLowerCase();
-          const count = tagCounts[t.color.toLowerCase()] || 0;
-          return (
-            <button
-              key={t.id}
-              onClick={() => onSelectTagColor?.(isSelected ? null : t.color)}
-              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                isSelected
-                  ? 'bg-[#007AFF] text-white font-semibold shadow-xs'
-                  : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-1 px-1.5 py-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-[var(--mac-border-subtle)]">
+          {APPLE_TAGS.map(t => {
+            const isSelected = selectedTagColor?.toLowerCase() === t.color.toLowerCase();
+            const count = tagCounts[t.color.toLowerCase()] || 0;
+            return (
+              <button
+                key={t.id}
+                onClick={() => onSelectTagColor?.(isSelected ? null : t.color)}
+                className={`relative group flex items-center justify-center w-6 h-6 rounded-full transition-transform ${
+                  isSelected ? 'scale-115 ring-2 ring-[var(--mac-text-primary)] ring-offset-2 ring-offset-transparent' : 'hover:scale-110'
+                }`}
+                title={`${t.label}${count > 0 ? ` (${count})` : ''}`}
+              >
                 <span
                   style={{ backgroundColor: t.color }}
-                  className={`w-2.5 h-2.5 rounded-full shadow-sm flex-shrink-0 ${
-                    isSelected ? 'ring-2 ring-white' : 'ring-1 ring-white/30'
-                  }`}
+                  className="w-3.5 h-3.5 rounded-full shadow-sm"
                 />
-                <span>{t.label}</span>
-              </div>
-              {count > 0 && (
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                    isSelected ? 'bg-white/25 text-white' : 'bg-black/10 dark:bg-white/10 text-[var(--mac-text-muted)]'
-                  }`}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                {count > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[13px] h-[13px] px-0.5 rounded-full bg-[var(--mac-bg-header)] border border-[var(--mac-border)] text-[8px] font-mono font-bold flex items-center justify-center text-[var(--mac-text-primary)]">
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
-
-      {/* ── Section 4: Smart Media Filters ── */}
-      <div className="px-2 pb-1.5 text-[10.5px] font-bold text-[var(--mac-text-muted)] uppercase tracking-wider flex items-center justify-between">
-        <span>Media Types</span>
-      </div>
-      <div className="space-y-0.5">
-        {[
-          { id: 'all' as FilterCategory, label: 'All Items', icon: <Layers className="w-3.5 h-3.5 opacity-80" /> },
-          { id: 'photo' as FilterCategory, label: 'Photos & Raw', icon: <ImageIcon className="w-3.5 h-3.5 opacity-80" /> },
-          { id: 'video' as FilterCategory, label: 'Videos', icon: <Film className="w-3.5 h-3.5 opacity-80" /> },
-          { id: 'timelapse' as FilterCategory, label: 'Timelapses (< 60s)', icon: <Clock className="w-3.5 h-3.5 opacity-80" /> }
-        ].map(cat => {
-          const isSelected = filterCategory === cat.id && !selectedTagColor;
-          return (
-            <button
-              key={cat.id}
-              onClick={() => {
-                onSelectTagColor?.(null);
-                onSetFilterCategory(cat.id);
-              }}
-              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                isSelected
-                  ? 'bg-[var(--mac-accent)] text-white font-semibold'
-                  : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-              }`}
-            >
-              {cat.icon}
-              <span>{cat.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    </aside>
   );
 };
