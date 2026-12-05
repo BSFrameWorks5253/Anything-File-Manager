@@ -59,6 +59,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -r \"npm run dev:vite\" \"npm run dev:electron\"",
+    "predev:live": "powershell -NoProfile -Command \"4321,5188 | ForEach-Object { Get-NetTCPConnection -LocalPort $_ -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }\"",
     "dev:live": "concurrently -k -r \"npm run dev:vite\" \"wait-on -t 30000 tcp:127.0.0.1:5188 && npm run live\" \"npm run dev:electron:live\"",
     "dev:vite": "vite",
     "dev:electron": "wait-on -t 30000 tcp:127.0.0.1:5188 && cross-env NODE_ENV=development VITE_DEV_SERVER_URL=http://localhost:5188 electron dist-electron/main.js",
