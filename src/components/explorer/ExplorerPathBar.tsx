@@ -135,7 +135,7 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
   if (!currentPath) return null;
 
   return (
-    <div className="flex items-center justify-between px-3 py-1 bg-black/[0.03] dark:bg-white/[0.03] border-t border-[var(--mac-border)] text-xs text-[var(--mac-text-secondary)] select-none transition-colors duration-200 overflow-x-auto no-scrollbar">
+    <div className="flex items-center justify-between px-3 py-1 rounded-xl afm-capsule text-xs text-[var(--mac-text-secondary)] select-none transition-colors duration-200 overflow-x-auto no-scrollbar">
       {/* Breadcrumb Segments Chain */}
       <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar py-0.5">
         {segments.map((seg, idx) => {
@@ -149,17 +149,17 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
                 onDragOver={e => handleDragOverSegment(e, seg.fullPath)}
                 onDragLeave={e => handleDragLeaveSegment(e, seg.fullPath)}
                 onDrop={e => handleDropOnSegment(e, seg.fullPath)}
-                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-150 flex-shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg cursor-pointer transition-all duration-150 flex-shrink-0 ${
                   isSpringing
                     ? 'mac-spring-target'
                     : isLast
-                    ? 'font-bold text-[var(--mac-text-primary)] bg-black/5 dark:bg-white/10'
-                    : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
+                    ? 'font-semibold text-[var(--mac-text-primary)] bg-[var(--mac-accent)]/12 border border-[var(--mac-accent)]/30'
+                    : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)] border border-transparent'
                 }`}
                 title={`Jump to: ${seg.fullPath} (Hover with dragged file to Spring-Open)`}
               >
                 {seg.isDrive ? (
-                  <HardDrive className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                  <HardDrive className="w-3.5 h-3.5 text-[var(--mac-accent)] flex-shrink-0" />
                 ) : seg.isSlot ? (
                   <span className="text-xs">🎯</span>
                 ) : (
@@ -176,11 +176,11 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
         })}
       </div>
 
-      {/* Right Controls: Copy Path + Spotlight Jump Button */}
+      {/* Right Controls: Copy Path + Quick Jump Button */}
       <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
         <button
           onClick={handleCopyPath}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           title="Copy full directory path"
         >
           {copied ? (
@@ -199,11 +199,11 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
         {onOpenJumpPalette && (
           <button
             onClick={onOpenJumpPalette}
-            className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--mac-accent)]/10 hover:bg-[var(--mac-accent)]/20 text-[var(--mac-accent)] text-[11px] font-semibold transition-colors"
-            title="Spotlight Fuzzy Jump (Cmd+P or Ctrl+P)"
+            className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[var(--mac-accent)]/12 hover:bg-[var(--mac-accent)]/20 text-[var(--mac-accent)] text-[11px] font-semibold transition-colors"
+            title="Fuzzy Jump (Cmd+P or Ctrl+P)"
           >
             <Compass className="w-3 h-3" />
-            <span>Go to Folder (⌘P)</span>
+            <span>Jump (⌘P)</span>
           </button>
         )}
       </div>

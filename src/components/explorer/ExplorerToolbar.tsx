@@ -11,7 +11,6 @@ import {
   SquareCode,
   FolderOpen,
   PanelLeft,
-  PanelRight,
   ArrowUpDown,
   Edit2,
   Check,
@@ -31,12 +30,12 @@ import {
   Info,
   Film,
   Split,
-  Sparkles
+  Sparkles,
+  Home
 } from 'lucide-react';
 import { ViewMode, SortField, SortOrder } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
-import { mediaService } from '../../services';
-import { MacTrafficLights, MacFolderIcon } from '../common/MacIcons';
+import { MacFolderIcon } from '../common/MacIcons';
 
 interface ExplorerToolbarProps {
   canGoBack: boolean;
@@ -69,7 +68,6 @@ interface ExplorerToolbarProps {
   onToggleShowHidden?: () => void;
   density?: 'compact' | 'normal' | 'broad';
   onSetDensity?: (d: 'compact' | 'normal' | 'broad') => void;
-  // File CRUD Operations
   onNewFolder?: () => void;
   onCut?: () => void;
   onCopy?: () => void;
@@ -97,16 +95,15 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   onGoForward,
   onGoUp,
   onRefresh,
+  onGoHome,
   currentPath,
   breadcrumbs,
-  onNavigateBreadcrumb,
   onNavigateDirectPath,
   search,
   onSearchChange,
   viewMode,
   onSetViewMode,
   sortField,
-  sortOrder,
   onSetSort,
   onOpenProperties,
   isInspectorOpen,
@@ -117,8 +114,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   onOpenSettings,
   showHidden = false,
   onToggleShowHidden,
-  density = 'normal',
-  onSetDensity,
   onNewFolder,
   onCut,
   onCopy,
@@ -128,7 +123,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   onDuplicate,
   selectedCount = 0,
   clipboardCount = 0,
-  clipboardOp = null,
   onOpenSequenceMaker,
   onOpenJumpPalette,
   isDualPane = false,
@@ -148,15 +142,18 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     const api = (window as any).mediaViewerAPI || (window as any).electronAPI || (window as any).api;
     const loadProfile = () => {
       if (api?.userProfile?.load) {
-        api.userProfile.load().then((p: any) => {
-          if (p && (p.name || p.username || p.email)) {
-            setUserProfile({
-              name: p.name || 'Creator',
-              username: p.username || (p.email ? p.email.split('@')[0] : 'creator'),
-              avatar: p.avatar || p.avatarBase64 || null
-            });
-          }
-        }).catch(() => {});
+        api.userProfile
+          .load()
+          .then((p: any) => {
+            if (p && (p.name || p.username || p.email)) {
+              setUserProfile({
+                name: p.name || 'Creator',
+                username: p.username || (p.email ? p.email.split('@')[0] : 'creator'),
+                avatar: p.avatar || p.avatarBase64 || null
+              });
+            }
+          })
+          .catch(() => {});
       }
     };
     loadProfile();
@@ -176,7 +173,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     setPathInput(currentPath);
   }, [currentPath]);
 
-  // Close action menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
@@ -206,81 +202,83 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     setTheme(actualTheme === 'dark' ? 'light' : 'dark');
   };
 
-  // Get display folder name
-  const currentFolderName = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : 'Finder';
+  const currentFolderName = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : 'Studio Launchpad';
 
   return (
-    <header className="flex items-center justify-between px-3 h-[52px] border-b border-[var(--mac-border)] mac-header select-none transition-colors duration-200 z-30">
-      {/* ── Left Group: Traffic Lights + Sidebar Toggle + Nav Segments ── */}
+    <header className="flex items-center justify-between px-3 py-2 rounded-2xl afm-capsule select-none transition-colors duration-200 z-30 gap-2">
+      {/* ── Left: AFM Brand Emblem + Rail Toggle + Kinetic Nav Cluster ── */}
       <div className="flex items-center gap-2 flex-shrink-0">
-        {/* macOS Window Traffic Lights */}
-        <div className="mr-2 hidden sm:flex items-center">
-          <MacTrafficLights
-            onClose={() => mediaService.closeWindow()}
-            onMinimize={() => mediaService.minimizeWindow()}
-            onMaximize={() => mediaService.maximizeWindow()}
-          />
-        </div>
+        {/* Bespoke AFM Geometric Emblem */}
+        <button
+          onClick={onGoHome}
+          className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[var(--mac-accent)]/15 border border-[var(--mac-border-subtle)] transition-all group"
+          title="Studio Home"
+        >
+          <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[var(--mac-accent)] to-indigo-600 flex items-center justify-center text-white font-display font-bold text-[11px] tracking-tighter shadow-sm">
+            AF
+          </span>
+          <span className="hidden lg:inline font-display font-bold text-xs tracking-tight text-[var(--mac-text-primary)]">
+            ANYTHING
+          </span>
+        </button>
 
-        {/* Sidebar Toggle Button (macOS Sonoma / Sequoia style) */}
         {onToggleSidebar && (
           <button
             onClick={onToggleSidebar}
-            className={`p-1.5 rounded-md transition-colors ${
+            className={`p-1.5 rounded-xl border transition-all ${
               isSidebarVisible
-                ? 'text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
-                : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
+                ? 'bg-[var(--mac-accent)]/12 border-[var(--mac-accent)]/30 text-[var(--mac-accent)]'
+                : 'border-transparent text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
             }`}
-            title="Toggle Sidebar (Cmd+Option+S)"
+            title="Toggle Navigation Rail (Cmd+Option+S)"
           >
             <PanelLeft className="w-4 h-4" />
           </button>
         )}
 
-        {/* Navigation Segmented Control: Back / Forward */}
-        <div className="inline-flex items-center bg-black/5 dark:bg-white/[0.06] rounded-md border border-black/10 dark:border-white/10 p-0.5">
+        {/* Kinetic Nav Capsule */}
+        <div className="inline-flex items-center bg-black/[0.04] dark:bg-white/[0.04] rounded-xl border border-[var(--mac-border-subtle)] p-0.5">
           <button
             onClick={onGoBack}
             disabled={!canGoBack}
-            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-20 text-[var(--mac-text-primary)] transition-colors"
-            title="Back (Cmd+[ or Alt+Left)"
+            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-25 text-[var(--mac-text-primary)] transition-colors"
+            title="Back (Alt+Left)"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={onGoForward}
             disabled={!canGoForward}
-            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-20 text-[var(--mac-text-primary)] transition-colors"
-            title="Forward (Cmd+] or Alt+Right)"
+            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-25 text-[var(--mac-text-primary)] transition-colors"
+            title="Forward (Alt+Right)"
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          <button
+            onClick={onGoUp}
+            disabled={!canGoUp}
+            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-25 text-[var(--mac-text-primary)] transition-colors"
+            title="Parent Folder (Alt+Up)"
+          >
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={onRefresh}
+            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[var(--mac-text-secondary)] hover:text-[var(--mac-accent)] transition-colors"
+            title="Refresh (F5)"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
         </div>
-
-        {/* Up to Parent Folder Button */}
-        <button
-          onClick={onGoUp}
-          disabled={!canGoUp}
-          className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-20 text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-colors"
-          title="Parent Folder (Cmd+Up or Alt+Up)"
-        >
-          <ArrowUp className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Refresh Button */}
-        <button
-          onClick={onRefresh}
-          className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-colors"
-          title="Refresh (Cmd+R or F5)"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-        </button>
       </div>
 
-      {/* ── Center: Proxy Icon & Current Folder Name (macOS Finder style) ── */}
-      <div className="flex-1 max-w-xl mx-3 flex items-center justify-center">
+      {/* ── Center: Active Space Pill + Quick Jump Lens ── */}
+      <div className="flex-1 max-w-xl mx-1 flex items-center justify-center gap-2 min-w-0">
         {isEditingPath ? (
-          <form onSubmit={handlePathSubmit} className="flex items-center w-full gap-1.5 bg-black/5 dark:bg-white/[0.06] border border-[var(--mac-accent)] rounded-lg px-2.5 h-8">
+          <form
+            onSubmit={handlePathSubmit}
+            className="flex items-center w-full gap-1.5 bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--mac-accent)] rounded-xl px-3 h-8"
+          >
             <input
               type="text"
               value={pathInput}
@@ -307,103 +305,88 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         ) : (
           <div
             onClick={() => setIsEditingPath(true)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer group transition-colors max-w-full overflow-hidden"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/[0.035] dark:bg-white/[0.04] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--mac-border-subtle)] cursor-pointer group transition-all min-w-0 max-w-[260px]"
             title="Click to edit folder path directly"
           >
-            <MacFolderIcon size={17} className="flex-shrink-0" />
-            <span className="text-xs font-semibold text-[var(--mac-text-primary)] truncate max-w-[220px]">
+            {currentPath ? (
+              <MacFolderIcon size={16} className="flex-shrink-0" />
+            ) : (
+              <Home className="w-3.5 h-3.5 text-[var(--mac-accent)] flex-shrink-0" />
+            )}
+            <span className="text-xs font-display font-semibold text-[var(--mac-text-primary)] truncate">
               {currentFolderName}
             </span>
-            <Edit2 className="w-3 h-3 text-[var(--mac-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity ml-0.5 flex-shrink-0" />
+            <Edit2 className="w-3 h-3 text-[var(--mac-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
           </div>
         )}
 
         {onOpenJumpPalette && (
           <button
             onClick={onOpenJumpPalette}
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/5 dark:bg-white/[0.06] hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-xs text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-all font-medium ml-1.5 flex-shrink-0"
-            title="Go to Folder / Fuzzy Jump (Cmd+P or Ctrl+P)"
+            className="flex items-center gap-1.5 px-2.5 h-8 rounded-xl bg-black/[0.035] dark:bg-white/[0.04] hover:bg-[var(--mac-accent)]/12 border border-[var(--mac-border-subtle)] hover:border-[var(--mac-accent)]/40 text-xs text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-all font-medium flex-shrink-0"
+            title="Fuzzy Jump Palette (Ctrl+P)"
           >
-            <Search className="w-3 h-3 text-[var(--mac-accent)]" />
-            <span className="hidden xl:inline text-[11px]">Go to Folder...</span>
-            <span className="text-[9.5px] font-mono opacity-60 bg-black/5 dark:bg-white/10 px-1 rounded border border-black/10 dark:border-white/10">⌘P</span>
+            <Search className="w-3.5 h-3.5 text-[var(--mac-accent)]" />
+            <span className="hidden xl:inline text-[11px]">Jump</span>
+            <span className="text-[9.5px] font-mono opacity-65 bg-black/5 dark:bg-white/10 px-1.5 py-0.5 rounded-md">
+              ⌘P
+            </span>
           </button>
         )}
       </div>
 
-      {/* ── Right Group: View Switcher + Density + Sort + Action Menu + Search + Info ── */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {/* macOS Segmented View Mode Picker */}
-        <div className="inline-flex items-center bg-black/5 dark:bg-white/[0.06] border border-black/10 dark:border-white/10 p-0.5 rounded-lg">
-          <button
-            onClick={() => onSetViewMode('grid')}
-            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${
-              viewMode === 'grid'
-                ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
-                : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
-            }`}
-            title="Icons / Grid (Cmd+1 or Ctrl+1)"
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => onSetViewMode('table')}
-            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${
-              viewMode === 'table'
-                ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
-                : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
-            }`}
-            title="List / Details (Cmd+2 or Ctrl+2)"
-          >
-            <List className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => onSetViewMode('columns')}
-            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${
-              viewMode === 'columns'
-                ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
-                : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
-            }`}
-            title="Columns (Cmd+3 or Ctrl+3)"
-          >
-            <Columns className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => onSetViewMode('gallery')}
-            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${
-              viewMode === 'gallery'
-                ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
-                : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
-            }`}
-            title="Gallery (Cmd+4 or Ctrl+4)"
-          >
-            <SquareCode className="w-3.5 h-3.5" />
-          </button>
+      {/* ── Right: View Morph, Dual-Pane, Studio Tools, Search & Inspector ── */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        {/* Morphing View Switcher */}
+        <div className="inline-flex items-center bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] p-0.5 rounded-xl">
+          {[
+            { id: 'grid' as ViewMode, icon: LayoutGrid, title: 'Grid (Ctrl+1)' },
+            { id: 'table' as ViewMode, icon: List, title: 'Table (Ctrl+2)' },
+            { id: 'columns' as ViewMode, icon: Columns, title: 'Columns (Ctrl+3)' },
+            { id: 'gallery' as ViewMode, icon: SquareCode, title: 'Gallery (Ctrl+4)' }
+          ].map(v => {
+            const Icon = v.icon;
+            const active = viewMode === v.id;
+            return (
+              <button
+                key={v.id}
+                onClick={() => onSetViewMode(v.id)}
+                className={`p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                  active
+                    ? 'bg-[var(--mac-accent)] text-white shadow-sm'
+                    : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
+                }`}
+                title={v.title}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </button>
+            );
+          })}
         </div>
 
-        {/* Dual-Pane Mode Toggle (TotalFinder / ForkLift style) */}
+        {/* Dual-Pane Split */}
         {onToggleDualPane && (
           <button
             onClick={onToggleDualPane}
-            className={`px-2 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all ${
+            className={`px-2.5 h-8 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
               isDualPane
-                ? 'bg-blue-600/20 border-blue-500/50 text-blue-300 font-bold shadow-xs'
-                : 'border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/10 dark:hover:bg-white/10'
+                ? 'bg-[var(--mac-accent)]/18 border-[var(--mac-accent)]/50 text-[var(--mac-accent)] shadow-xs'
+                : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title="Toggle Dual-Pane Split View (Cmd+Option+2 or Ctrl+Alt+2)"
+            title="Toggle Dual-Pane Split View (Ctrl+Alt+2)"
           >
             <Split className="w-3.5 h-3.5" />
-            <span className="hidden md:inline text-[11px]">Dual Pane</span>
+            <span className="hidden md:inline text-[11px]">Split</span>
           </button>
         )}
 
-        {/* Minimalist Sort Control */}
-        <div className="hidden sm:flex items-center bg-black/5 dark:bg-white/[0.06] border border-black/10 dark:border-white/10 rounded-lg px-2 h-8 gap-1 text-xs text-[var(--mac-text-secondary)]">
+        {/* Sort Pill */}
+        <div className="hidden sm:flex items-center bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] rounded-xl px-2 h-8 gap-1 text-xs text-[var(--mac-text-secondary)]">
           <ArrowUpDown className="w-3 h-3 text-[var(--mac-text-muted)]" />
           <select
             value={sortField}
             onChange={e => onSetSort(e.target.value as SortField)}
-            className="bg-transparent text-xs text-[var(--mac-text-primary)] outline-none cursor-pointer"
+            className="bg-transparent text-xs text-[var(--mac-text-primary)] outline-none cursor-pointer font-medium"
           >
             <option value="name" className="bg-[var(--mac-bg-card)]">Name</option>
             <option value="date" className="bg-[var(--mac-bg-card)]">Date</option>
@@ -412,52 +395,52 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           </select>
         </div>
 
-        {/* Quick New Folder button */}
+        {/* Quick New Folder */}
         {onNewFolder && (
           <button
             onClick={onNewFolder}
-            className="p-1.5 h-8 w-8 flex items-center justify-center rounded-lg border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
-            title="New Folder (Cmd+Shift+N or Ctrl+Shift+N)"
+            className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-emerald-500 hover:bg-emerald-500/15 transition-colors"
+            title="New Folder (Ctrl+Shift+N)"
           >
-            <FolderPlus className="w-3.5 h-3.5 text-emerald-500" />
+            <FolderPlus className="w-3.5 h-3.5" />
           </button>
         )}
 
-        {/* 🎬 Premiere Pro Project In-App Overlay Trigger */}
+        {/* Premiere Project Trigger */}
         {onOpenSequenceMaker && (
           <button
             onClick={onOpenSequenceMaker}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 font-semibold text-xs shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-            title="Generate Premiere Pro Project (F8) - Directly inside AFM"
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-indigo-500/35 bg-indigo-500/12 hover:bg-indigo-500/22 text-indigo-300 font-semibold text-xs transition-all"
+            title="Generate Premiere Pro Project (F8)"
           >
-            <Film className="w-3.5 h-3.5 text-purple-400" />
-            <span className="hidden md:inline">Premiere Project</span>
+            <Film className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="hidden xl:inline">Premiere</span>
           </button>
         )}
 
-        {/* ── macOS Action Menu [ ⋯ ] ── */}
+        {/* Action Menu */}
         <div className="relative" ref={actionMenuRef}>
           <button
             onClick={() => setIsActionMenuOpen(prev => !prev)}
-            className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-lg border transition-all ${
+            className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border transition-all ${
               isActionMenuOpen
-                ? 'bg-black/10 dark:bg-white/15 border-black/15 dark:border-white/20 text-[var(--mac-text-primary)]'
-                : 'border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
+                ? 'bg-[var(--mac-accent)]/15 border-[var(--mac-accent)]/40 text-[var(--mac-accent)]'
+                : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title="Action Menu"
+            title="More Actions"
           >
             <MoreHorizontal className="w-3.5 h-3.5" />
           </button>
 
           {isActionMenuOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-56 rounded-xl border border-[var(--mac-border)] mac-menu shadow-2xl py-1.5 z-50 text-xs backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[var(--mac-border)] afm-capsule shadow-2xl py-1.5 z-50 text-xs">
               {onNewFolder && (
                 <button
                   onClick={() => {
                     setIsActionMenuOpen(false);
                     onNewFolder();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <FolderPlus className="w-3.5 h-3.5" />
@@ -467,7 +450,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 </button>
               )}
 
-              <div className="h-px bg-black/5 dark:bg-white/10 my-1" />
+              <div className="h-px bg-[var(--mac-border-subtle)] my-1" />
 
               {onCut && (
                 <button
@@ -476,7 +459,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onCut();
                   }}
                   disabled={selectedCount === 0}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Scissors className="w-3.5 h-3.5" />
@@ -493,7 +476,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onCopy();
                   }}
                   disabled={selectedCount === 0}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Copy className="w-3.5 h-3.5" />
@@ -510,7 +493,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onPaste();
                   }}
                   disabled={clipboardCount === 0}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Clipboard className="w-3.5 h-3.5" />
@@ -527,7 +510,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onDuplicate();
                   }}
                   disabled={selectedCount === 0}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <CopyPlus className="w-3.5 h-3.5" />
@@ -544,7 +527,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onRename();
                   }}
                   disabled={selectedCount !== 1}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white disabled:opacity-30 disabled:pointer-events-none text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Edit2 className="w-3.5 h-3.5" />
@@ -561,13 +544,13 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onOpenBatchRename();
                   }}
                   disabled={selectedCount <= 1}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-amber-500 hover:text-black text-amber-300 font-semibold disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-amber-500 hover:text-black text-amber-400 font-semibold disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>Batch Rename {selectedCount > 1 ? `(${selectedCount})` : ''}...</span>
                   </div>
-                  <span className="text-[10px] opacity-80">Cmd+R</span>
+                  <span className="text-[10px] opacity-80">Ctrl+R</span>
                 </button>
               )}
 
@@ -578,18 +561,17 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     onDelete();
                   }}
                   disabled={selectedCount === 0}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-red-500 hover:text-white text-red-500 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-rose-500 hover:text-white text-rose-500 disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Move to Trash</span>
                   </div>
-                  <span className="text-[10px] opacity-60">Delete</span>
+                  <span className="text-[10px] opacity-60">Del</span>
                 </button>
               )}
 
-              <div className="h-px bg-black/5 dark:bg-white/10 my-1" />
-
+              <div className="h-px bg-[var(--mac-border-subtle)] my-1" />
 
               {onOpenSequenceMaker && (
                 <button
@@ -597,21 +579,22 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     setIsActionMenuOpen(false);
                     onOpenSequenceMaker();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <Film className="w-3.5 h-3.5 text-purple-500" />
-                    <span className="font-semibold text-purple-600 dark:text-purple-300">One Tap Sequence Maker...</span>
+                    <Film className="w-3.5 h-3.5 text-indigo-400" />
+                    <span className="font-semibold text-indigo-400">One Tap Sequence Maker...</span>
                   </div>
                 </button>
               )}
+
               {onToggleShowHidden && (
                 <button
                   onClick={() => {
                     setIsActionMenuOpen(false);
                     onToggleShowHidden();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     {showHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -624,22 +607,9 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
               <button
                 onClick={() => {
                   setIsActionMenuOpen(false);
-                  toggleTheme();
-                }}
-                className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  {actualTheme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-                  <span>{actualTheme === 'dark' ? 'Light Appearance' : 'Dark Appearance'}</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => {
-                  setIsActionMenuOpen(false);
                   onChooseFolder();
                 }}
-                className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
+                className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
               >
                 <div className="flex items-center gap-2">
                   <FolderOpen className="w-3.5 h-3.5" />
@@ -653,7 +623,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                     setIsActionMenuOpen(false);
                     onOpenSettings();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Settings className="w-3.5 h-3.5" />
@@ -666,15 +636,15 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           )}
         </div>
 
-        {/* macOS Search Pill Capsule */}
-        <div className="relative w-36 lg:w-48">
+        {/* Filter Search Capsule */}
+        <div className="relative w-32 lg:w-44">
           <Search className="w-3.5 h-3.5 text-[var(--mac-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={e => onSearchChange(e.target.value)}
-            placeholder="Search"
-            className="w-full bg-black/5 dark:bg-white/[0.06] border border-black/10 dark:border-white/10 rounded-full pl-7 pr-6 h-7.5 text-xs text-[var(--mac-text-primary)] placeholder-[var(--mac-text-muted)] outline-none focus:border-[var(--mac-accent)] transition-all"
+            placeholder="Filter..."
+            className="w-full bg-black/[0.04] dark:bg-white/[0.05] border border-[var(--mac-border-subtle)] rounded-xl pl-8 pr-6 h-8 text-xs text-[var(--mac-text-primary)] placeholder-[var(--mac-text-muted)] outline-none focus:border-[var(--mac-accent)] transition-all"
           />
           {search && (
             <button
@@ -686,55 +656,55 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           )}
         </div>
 
-        {/* Hover Preview Toggle Button */}
+        {/* Hover Preview Toggle */}
         {onToggleHoverPreview && (
           <button
             onClick={onToggleHoverPreview}
-            className={`p-1.5 h-8 px-2 flex items-center gap-1.5 rounded-lg border text-xs font-medium transition-all ${
+            className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border transition-all ${
               isHoverPreviewEnabled
-                ? 'bg-purple-600/20 text-purple-300 border-purple-500/40 shadow-xs'
-                : 'border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
+                ? 'bg-indigo-500/18 text-indigo-300 border-indigo-400/40'
+                : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title={isHoverPreviewEnabled ? 'Hover Preview: Active (Hover over any media to preview)' : 'Hover Preview: Off (Click to enable)'}
+            title={isHoverPreviewEnabled ? 'Hover Preview: Active' : 'Hover Preview: Off'}
           >
-            <Sparkles className={`w-3.5 h-3.5 ${isHoverPreviewEnabled ? 'text-purple-400' : ''}`} />
-            <span className="hidden xl:inline text-[11px]">Hover Preview</span>
+            <Sparkles className="w-3.5 h-3.5" />
           </button>
         )}
 
-        {/* macOS Info / Inspector Toggle Button */}
+        {/* Direct Theme Polarity Switch */}
         <button
-          onClick={() => onOpenProperties ? onOpenProperties() : onToggleInspector()}
-          className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-lg border transition-all ${
+          onClick={toggleTheme}
+          className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-colors"
+          title={actualTheme === 'dark' ? 'Switch to Alabaster Light' : 'Switch to Obsidian Dark'}
+        >
+          {actualTheme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
+        </button>
+
+        {/* Inspector Toggle */}
+        <button
+          onClick={() => (onOpenProperties ? onOpenProperties() : onToggleInspector())}
+          className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border transition-all ${
             isInspectorOpen
-              ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-xs'
-              : 'border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
+              ? 'bg-[var(--mac-accent)] text-white border-[var(--mac-accent)] shadow-sm'
+              : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
           }`}
-          title="Get Info / Properties (Ctrl+I or Cmd+I)"
+          title="Inspector / Properties (Ctrl+I)"
         >
           <Info className="w-3.5 h-3.5" />
         </button>
 
-        {/* User Identity & PFP Pill */}
+        {/* User Profile Pill */}
         {userProfile && (
           <div
-            className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-black/5 dark:bg-white/[0.06] border border-black/10 dark:border-white/10 select-none shrink-0"
+            className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] select-none shrink-0"
             title={`${userProfile.name} (@${userProfile.username})`}
           >
-            <div className="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center font-bold text-[10px] text-white bg-gradient-to-tr from-cyan-500 to-indigo-600 shrink-0 shadow-xs border border-white/20">
+            <div className="w-6 h-6 rounded-lg overflow-hidden flex items-center justify-center font-bold text-[10px] text-white bg-gradient-to-tr from-[var(--mac-accent)] to-indigo-600 shrink-0">
               {userProfile.avatar ? (
                 <img src={userProfile.avatar} alt={userProfile.name} className="w-full h-full object-cover" />
               ) : (
                 <span>{userProfile.name.slice(0, 2).toUpperCase()}</span>
               )}
-            </div>
-            <div className="flex flex-col leading-none max-w-[110px] hidden sm:flex">
-              <span className="text-[11px] font-semibold text-[var(--mac-text-primary)] truncate">
-                {userProfile.name}
-              </span>
-              <span className="text-[9px] font-mono text-[var(--mac-accent)] truncate">
-                @{userProfile.username}
-              </span>
             </div>
           </div>
         )}

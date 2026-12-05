@@ -86,7 +86,7 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
     return (
       <div
         style={{ width: `${width}px` }}
-        className="flex-shrink-0 border-l mac-sidebar flex flex-col overflow-y-auto select-none text-[var(--mac-text-primary)] transition-colors duration-200"
+        className="flex-shrink-0 rounded-2xl afm-island-sidebar flex flex-col overflow-y-auto select-none text-[var(--mac-text-primary)] transition-colors duration-200"
       >
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b mac-header">
           <div className="flex items-center gap-2 min-w-0">
@@ -109,7 +109,7 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
     return (
       <div
         style={{ width: `${width}px` }}
-        className="flex-shrink-0 border-l mac-sidebar p-4 flex flex-col select-none transition-colors duration-200"
+        className="flex-shrink-0 rounded-2xl afm-island-sidebar p-4 flex flex-col select-none transition-colors duration-200"
       >
         <div className="flex items-center justify-between pb-2 border-b mac-header mb-4">
           <span className="text-xs font-semibold">Inspector</span>
@@ -135,7 +135,7 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
     return (
       <div
         style={{ width: `${width}px` }}
-        className="flex-shrink-0 border-l mac-sidebar flex flex-col overflow-y-auto select-none text-[var(--mac-text-primary)] transition-colors duration-200"
+        className="flex-shrink-0 rounded-2xl afm-island-sidebar flex flex-col overflow-y-auto select-none text-[var(--mac-text-primary)] transition-colors duration-200"
       >
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b mac-header">
           <div className="flex items-center gap-2 min-w-0">
@@ -169,7 +169,7 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
   return (
     <div
       style={{ width: `${width}px` }}
-      className="flex-shrink-0 border-l mac-sidebar flex flex-col overflow-y-auto select-none text-[var(--mac-text-primary)] transition-colors duration-200"
+      className="flex-shrink-0 rounded-2xl afm-island-sidebar flex flex-col overflow-y-auto select-none text-[var(--mac-text-primary)] transition-colors duration-200"
     >
       {/* Inspector Header with Tab Switcher */}
       <div className="flex items-center justify-between px-3 py-2 border-b mac-header gap-2">

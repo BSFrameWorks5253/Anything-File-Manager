@@ -14,7 +14,7 @@ const ThemeContext = createContext<ThemeContextType>({
   theme: 'dark',
   actualTheme: 'dark',
   setTheme: () => {},
-  accentColor: '#0071e3',
+  accentColor: '#06b6d4',
   setAccentColor: () => {}
 });
 
@@ -26,7 +26,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const [accentColor, setAccentColorState] = useState<string>(() => {
-    return localStorage.getItem('media-viewer-accent') || '#0071e3';
+    return localStorage.getItem('media-viewer-accent') || '#06b6d4';
   });
 
   const [systemIsDark, setSystemIsDark] = useState<boolean>(() => {
