@@ -78,7 +78,8 @@ export function isPsdExtension(ext: string): boolean {
 }
 
 export function isPremiereExtension(ext: string): boolean {
-  return ext.toLowerCase() === 'prproj';
+  const lower = ext.toLowerCase();
+  return lower === 'prproj' || lower === 'xml';
 }
 
 export function isMediaExtension(ext: string): boolean {

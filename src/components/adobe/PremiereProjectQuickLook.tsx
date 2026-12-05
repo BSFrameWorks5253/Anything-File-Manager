@@ -75,7 +75,11 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [timelineZoom, setTimelineZoom] = useState(1); // 1 = fit, 2 = 2x zoom, 4 = 4x zoom
-  const [activeTab, setActiveTab] = useState<'timeline' | 'assets'>('timeline');
+  const [activeTab, setActiveTab] = useState<'timeline' | 'assets' | 'raw'>('timeline');
+  const [rawXmlContent, setRawXmlContent] = useState<string>('');
+  const [rawXmlLoading, setRawXmlLoading] = useState(false);
+
+  const isXmlFile = (item.ext || '').toLowerCase() === 'xml';
 
   // Video element in Program Monitor
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -88,18 +92,44 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
     setLoading(true);
     setPlayheadSec(0);
     setIsPlaying(false);
+    setSelectedSeqIndex(0);
+    setRawXmlContent('');
 
     adobeService.parsePrproj(item.fullPath).then(res => {
-      if (isCurrent) {
-        setProject(res);
-        setLoading(false);
+      if (!isCurrent) return;
+      setProject(res);
+      setLoading(false);
+      // If an .xml file has no Premiere/FCP sequences, fall back to Raw XML preview
+      if (isXmlFile && (!res.ok || res.sequences.length === 0)) {
+        setActiveTab('raw');
+      } else {
+        setActiveTab('timeline');
       }
     });
 
     return () => {
       isCurrent = false;
     };
-  }, [item.fullPath]);
+  }, [item.fullPath, isXmlFile]);
+
+  // Lazy-load raw XML content when Raw XML tab is active
+  useEffect(() => {
+    if (!isXmlFile || activeTab !== 'raw' || rawXmlContent) return;
+    let isCurrent = true;
+    setRawXmlLoading(true);
+    mediaService.readTextFile(item.fullPath, 512 * 1024).then(res => {
+      if (!isCurrent) return;
+      if (res.ok && res.content !== undefined) {
+        setRawXmlContent(res.content);
+      } else {
+        setRawXmlContent(res.error || 'Unable to read XML content.');
+      }
+      setRawXmlLoading(false);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isXmlFile, activeTab, rawXmlContent, item.fullPath]);
 
   const activeSequence = project?.sequences?.[selectedSeqIndex] || null;
   const seqDurationSec = Math.max(1, activeSequence?.durationSec || 10);
@@ -121,16 +151,33 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
     return null;
   }, [activeSequence, playheadSec]);
 
-  // Synchronize Program Monitor video player to clip offset
+  // Synchronize Program Monitor video player playback & offset
   useEffect(() => {
-    if (!videoRef.current || !currentVideoClip || currentVideoClip.isOffline || !currentVideoClip.mediaUrl) {
+    const vid = videoRef.current;
+    if (!vid || !currentVideoClip || currentVideoClip.isOffline || !currentVideoClip.mediaUrl) {
       return;
     }
-    const targetOffset = playheadSec - currentVideoClip.startSec + currentVideoClip.inSec;
-    if (Math.abs(videoRef.current.currentTime - targetOffset) > 0.15) {
-      videoRef.current.currentTime = Math.max(0, targetOffset);
+
+    vid.volume = volume;
+    const targetOffset = Math.max(0, playheadSec - currentVideoClip.startSec + currentVideoClip.inSec);
+    const drift = Math.abs(vid.currentTime - targetOffset);
+
+    if (isPlaying) {
+      if (drift > 0.35 && vid.readyState >= 1) {
+        vid.currentTime = targetOffset;
+      }
+      if (vid.paused) {
+        vid.play().catch(() => {});
+      }
+    } else {
+      if (!vid.paused) {
+        vid.pause();
+      }
+      if (drift > 0.04 && vid.readyState >= 1) {
+        vid.currentTime = targetOffset;
+      }
     }
-  }, [currentVideoClip, playheadSec]);
+  }, [currentVideoClip, playheadSec, isPlaying, volume]);
 
   // Timeline playback animation loop
   useEffect(() => {
@@ -188,7 +235,7 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-[#9999FF]/20 border border-[#9999FF]/40 text-[#9999FF] px-2.5 py-1 rounded-lg">
             <Film className="w-3.5 h-3.5" />
-            <span className="text-xs font-bold tracking-wider">PRPROJ TIMELINE</span>
+            <span className="text-xs font-bold tracking-wider">{isXmlFile ? 'XML TIMELINE' : 'PRPROJ TIMELINE'}</span>
           </div>
           <span className="text-sm font-bold text-white truncate max-w-sm" title={item.name}>
             {project?.projectName || item.name}
@@ -233,6 +280,16 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
             >
               Project Bins ({project?.assets.length || 0})
             </button>
+            {isXmlFile && (
+              <button
+                onClick={() => setActiveTab('raw')}
+                className={`px-3 py-1 rounded-md font-semibold transition-all ${
+                  activeTab === 'raw' ? 'bg-indigo-600 text-white shadow-xs' : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Raw XML
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -257,6 +314,15 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
                     className="w-full h-full object-contain"
                     playsInline
                     muted={isMuted}
+                    onLoadedMetadata={e => {
+                      const vid = e.currentTarget;
+                      vid.volume = volume;
+                      const targetOffset = Math.max(0, playheadSec - currentVideoClip.startSec + currentVideoClip.inSec);
+                      vid.currentTime = targetOffset;
+                      if (isPlaying) {
+                        vid.play().catch(() => {});
+                      }
+                    }}
                   />
                 ) : (
                   /* Classic Adobe Premiere Pro Media Offline Graphic */
@@ -360,6 +426,26 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
                     >
                       <span className="text-[9px] font-mono text-gray-400">{formatTimelapse(sec)}</span>
                     </div>
+                  );
+                })}
+
+                {/* Sequence Markers on Ruler */}
+                {(activeSequence?.markers || []).map((marker, mIdx) => {
+                  const markerSec = marker.inFrame / fps;
+                  const pct = Math.max(0, Math.min(100, (markerSec / seqDurationSec) * 100));
+                  return (
+                    <button
+                      key={`marker-${mIdx}`}
+                      type="button"
+                      onClick={e => {
+                        e.stopPropagation();
+                        setIsPlaying(false);
+                        setPlayheadSec(markerSec);
+                      }}
+                      style={{ left: `${pct}%` }}
+                      className="absolute top-0.5 -ml-1.5 w-3 h-3 bg-emerald-400 hover:bg-emerald-300 border border-black/60 rounded-xs z-25 shadow-sm transition-transform hover:scale-125"
+                      title={`${marker.name}${marker.comment ? ` — ${marker.comment}` : ''} (${formatTimecode(markerSec, fps)})`}
+                    />
                   );
                 })}
 
@@ -470,7 +556,7 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
             </div>
           </div>
         </div>
-      ) : (
+      ) : activeTab === 'assets' ? (
         /* ── Project Assets & Relink Bins View ── */
         <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-[#0d0e16]">
           <div className="flex items-center justify-between">
@@ -516,6 +602,19 @@ export const PremiereProjectQuickLook: React.FC<PremiereProjectQuickLookProps> =
               </tbody>
             </table>
           </div>
+        </div>
+      ) : (
+        /* ── Raw XML Source View ── */
+        <div className="flex-1 p-4 overflow-auto bg-[#0b0c13] select-text">
+          {rawXmlLoading ? (
+            <div className="h-full flex items-center justify-center text-xs text-indigo-300">
+              Loading XML source...
+            </div>
+          ) : (
+            <pre className="text-xs font-mono text-emerald-300/90 whitespace-pre-wrap break-words leading-relaxed bg-[#121420] border border-white/10 rounded-xl p-4">
+              {rawXmlContent || 'No XML content available.'}
+            </pre>
+          )}
         </div>
       )}
     </div>

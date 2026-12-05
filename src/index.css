@@ -1,23 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --mac-accent: #0071e3;
+  --mac-accent: #0a84ff;
 
-  /* Default Dark Mode (macOS Sonoma / Sequoia Dark) */
-  --mac-bg-window: #131419;
-  --mac-bg-sidebar: #161821;
-  --mac-bg-header: #1a1c26;
-  --mac-bg-content: #0d0f15;
-  --mac-bg-card: #151824;
-  --mac-bg-card-hover: #1c2030;
+  /* Native Dark Mode (Neutral Charcoal / Graphite) */
+  --mac-bg-window: #18181b;
+  --mac-bg-sidebar: #1c1c1f;
+  --mac-bg-header: #202023;
+  --mac-bg-content: #141416;
+  --mac-bg-card: #1f1f23;
+  --mac-bg-card-hover: #27272b;
   --mac-bg-input: rgba(255, 255, 255, 0.06);
   --mac-border: rgba(255, 255, 255, 0.08);
-  --mac-border-subtle: rgba(255, 255, 255, 0.04);
-  --mac-text-primary: #f5f5f7;
-  --mac-text-secondary: #a1a1a6;
-  --mac-text-muted: #6e6e73;
+  --mac-border-subtle: rgba(255, 255, 255, 0.05);
+  --mac-text-primary: #f4f4f5;
+  --mac-text-secondary: #a1a1aa;
+  --mac-text-muted: #71717a;
   --mac-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --mac-card-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  --mac-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 html[data-theme="light"],
@@ -193,6 +193,18 @@ body {
 .mac-header {
   background-color: var(--mac-bg-header);
   border-color: var(--mac-border);
+}
+
+.mac-menu {
+  background-color: rgba(24, 26, 36, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--mac-text-primary);
+}
+
+html[data-theme="light"] .mac-menu {
+  background-color: rgba(255, 255, 255, 0.96);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #1c1c1e;
 }
 
 .mac-content {

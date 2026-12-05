@@ -8,7 +8,7 @@ import {
   Film,
   FileText,
   Clock,
-  Sparkles,
+  Layers,
   Tag,
   X
 } from 'lucide-react';
@@ -160,6 +160,18 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       style={{ width: `${width}px` }}
       className="flex-shrink-0 border-r mac-sidebar overflow-y-auto flex flex-col p-3 select-none text-[var(--mac-text-primary)] transition-colors duration-200"
     >
+      {/* ── App Brand Anchor ── */}
+      <div className="flex items-center gap-2 px-2 pb-2.5 mb-2 border-b border-[var(--mac-border-subtle)]">
+        <img
+          src="./favicon.png"
+          alt="Anything File Manager"
+          className="w-5 h-5 rounded-md flex-shrink-0"
+        />
+        <span className="text-[12.5px] font-semibold tracking-tight text-[var(--mac-text-primary)] truncate">
+          Anything
+        </span>
+      </div>
+
       {/* ── Section 1: Favorites (Apple macOS Finder Standard) ── */}
       <div className="px-2 pt-1 pb-1.5 text-[10.5px] font-bold text-[var(--mac-text-muted)] uppercase tracking-wider flex items-center justify-between">
         <span>Favorites</span>
@@ -265,10 +277,10 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       </div>
       <div className="space-y-0.5 mb-4">
         {[
-          { id: 'hfr', label: 'High Frame Rate (60+ fps)', icon: <Film className="w-3.5 h-3.5 text-rose-400" />, badge: 'Slow-Mo' },
-          { id: 'raw', label: 'RAW Stills', icon: <ImageIcon className="w-3.5 h-3.5 text-amber-400" />, badge: '.RAW' },
-          { id: 'recent', label: 'Recent Shoots (< 48 hrs)', icon: <Clock className="w-3.5 h-3.5 text-sky-400" />, badge: '48h' },
-          { id: 'large', label: 'Large Clips (> 2 GB)', icon: <HardDrive className="w-3.5 h-3.5 text-purple-400" />, badge: '> 2 GB' }
+          { id: 'hfr', label: 'High Frame Rate (60+)', icon: <Film className="w-3.5 h-3.5 opacity-80" /> },
+          { id: 'raw', label: 'RAW Stills', icon: <ImageIcon className="w-3.5 h-3.5 opacity-80" /> },
+          { id: 'recent', label: 'Recent (48h)', icon: <Clock className="w-3.5 h-3.5 opacity-80" /> },
+          { id: 'large', label: 'Large Files (> 2 GB)', icon: <HardDrive className="w-3.5 h-3.5 opacity-80" /> }
         ].map(s => {
           const isSelected = smartFilter === s.id;
           return (
@@ -278,19 +290,14 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 onSelectTagColor?.(null);
                 onSelectSmartFilter?.(isSelected ? null : s.id);
               }}
-              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 isSelected
-                  ? 'bg-purple-600/25 border border-purple-500/40 text-purple-200 font-semibold shadow-xs'
+                  ? 'bg-[var(--mac-accent)] text-white font-semibold'
                   : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
               }`}
             >
-              <div className="flex items-center gap-2 truncate">
-                {s.icon}
-                <span className="truncate">{s.label}</span>
-              </div>
-              <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-neutral-400 flex-shrink-0">
-                {s.badge}
-              </span>
+              {s.icon}
+              <span className="truncate">{s.label}</span>
             </button>
           );
         })}
@@ -352,70 +359,31 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
         <span>Media Types</span>
       </div>
       <div className="space-y-0.5">
-        <button
-          onClick={() => {
-            onSelectTagColor?.(null);
-            onSetFilterCategory('all');
-          }}
-          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filterCategory === 'all' && !selectedTagColor
-              ? 'bg-black/10 dark:bg-white/10 text-[var(--mac-text-primary)] font-semibold'
-              : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-            <span>All Items</span>
-          </div>
-        </button>
-        <button
-          onClick={() => {
-            onSelectTagColor?.(null);
-            onSetFilterCategory('photo');
-          }}
-          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filterCategory === 'photo'
-              ? 'bg-emerald-600/20 text-emerald-300 font-semibold border border-emerald-500/30'
-              : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Photos & Raw</span>
-          </div>
-        </button>
-        <button
-          onClick={() => {
-            onSelectTagColor?.(null);
-            onSetFilterCategory('video');
-          }}
-          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filterCategory === 'video'
-              ? 'bg-purple-600/20 text-purple-300 font-semibold border border-purple-500/30'
-              : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Film className="w-3.5 h-3.5 text-purple-400" />
-            <span>Videos</span>
-          </div>
-        </button>
-        <button
-          onClick={() => {
-            onSelectTagColor?.(null);
-            onSetFilterCategory('timelapse');
-          }}
-          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filterCategory === 'timelapse'
-              ? 'bg-amber-600/20 text-amber-300 font-semibold border border-amber-500/30'
-              : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>Timelapses (&lt; 60s)</span>
-          </div>
-        </button>
+        {[
+          { id: 'all' as FilterCategory, label: 'All Items', icon: <Layers className="w-3.5 h-3.5 opacity-80" /> },
+          { id: 'photo' as FilterCategory, label: 'Photos & Raw', icon: <ImageIcon className="w-3.5 h-3.5 opacity-80" /> },
+          { id: 'video' as FilterCategory, label: 'Videos', icon: <Film className="w-3.5 h-3.5 opacity-80" /> },
+          { id: 'timelapse' as FilterCategory, label: 'Timelapses (< 60s)', icon: <Clock className="w-3.5 h-3.5 opacity-80" /> }
+        ].map(cat => {
+          const isSelected = filterCategory === cat.id && !selectedTagColor;
+          return (
+            <button
+              key={cat.id}
+              onClick={() => {
+                onSelectTagColor?.(null);
+                onSetFilterCategory(cat.id);
+              }}
+              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                isSelected
+                  ? 'bg-[var(--mac-accent)] text-white font-semibold'
+                  : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--mac-text-primary)]'
+              }`}
+            >
+              {cat.icon}
+              <span>{cat.label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

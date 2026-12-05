@@ -160,8 +160,6 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
               >
                 {seg.isDrive ? (
                   <HardDrive className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-                ) : seg.isSlot ? (
-                  <span className="text-xs">🎯</span>
                 ) : (
                   <MacFolderIcon size={14} className="flex-shrink-0" />
                 )}
@@ -185,8 +183,8 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
         >
           {copied ? (
             <>
-              <Check className="w-3 h-3 text-emerald-400" />
-              <span className="text-emerald-400 font-medium">Copied</span>
+              <Check className="w-3 h-3 text-emerald-500" />
+              <span className="text-emerald-500 font-medium">Copied</span>
             </>
           ) : (
             <>
@@ -195,17 +193,6 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
             </>
           )}
         </button>
-
-        {onOpenJumpPalette && (
-          <button
-            onClick={onOpenJumpPalette}
-            className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--mac-accent)]/10 hover:bg-[var(--mac-accent)]/20 text-[var(--mac-accent)] text-[11px] font-semibold transition-colors"
-            title="Spotlight Fuzzy Jump (Cmd+P or Ctrl+P)"
-          >
-            <Compass className="w-3 h-3" />
-            <span>Go to Folder (⌘P)</span>
-          </button>
-        )}
       </div>
     </div>
   );

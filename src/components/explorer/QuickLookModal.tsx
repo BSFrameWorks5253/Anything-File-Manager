@@ -348,7 +348,7 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
             /* 0. Folder / Directory Quick Look */
             <FolderQuickLook item={currentItem} onClose={onClose} onNavigate={onNavigate} />
           ) : isPremiere ? (
-            /* 1. Adobe Premiere Pro (.prproj) Multi-track Timeline & Program Monitor */
+            /* 1. Adobe Premiere Pro (.prproj / .xml) Multi-track Timeline & Program Monitor */
             <PremiereProjectQuickLook item={currentItem} />
           ) : isPsd ? (
             /* 2. Adobe Photoshop (.psd, .psb) Layer Studio & Canvas */

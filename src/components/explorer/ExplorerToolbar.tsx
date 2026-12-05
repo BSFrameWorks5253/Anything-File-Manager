@@ -30,13 +30,12 @@ import {
   MoreHorizontal,
   Info,
   Film,
-  Split,
-  Sparkles
+  Split
 } from 'lucide-react';
 import { ViewMode, SortField, SortOrder } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
 import { mediaService } from '../../services';
-import { MacTrafficLights, MacFolderIcon } from '../common/MacIcons';
+import { MacFolderIcon } from '../common/MacIcons';
 
 interface ExplorerToolbarProps {
   canGoBack: boolean;
@@ -210,19 +209,10 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   const currentFolderName = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : 'Finder';
 
   return (
-    <header className="flex items-center justify-between px-3 h-[52px] border-b border-[var(--mac-border)] mac-header select-none transition-colors duration-200 z-30">
-      {/* ── Left Group: Traffic Lights + Sidebar Toggle + Nav Segments ── */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {/* macOS Window Traffic Lights */}
-        <div className="mr-2 hidden sm:flex items-center">
-          <MacTrafficLights
-            onClose={() => mediaService.closeWindow()}
-            onMinimize={() => mediaService.minimizeWindow()}
-            onMaximize={() => mediaService.maximizeWindow()}
-          />
-        </div>
-
-        {/* Sidebar Toggle Button (macOS Sonoma / Sequoia style) */}
+    <header className="flex items-center justify-between px-3 h-[46px] border-b border-[var(--mac-border)] mac-header select-none transition-colors duration-200 z-30">
+      {/* ── Left Group: Sidebar Toggle + Nav Segments ── */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        {/* Sidebar Toggle Button */}
         {onToggleSidebar && (
           <button
             onClick={onToggleSidebar}
@@ -331,8 +321,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         )}
       </div>
 
-      {/* ── Right Group: View Switcher + Density + Sort + Action Menu + Search + Info ── */}
-      <div className="flex items-center gap-2 flex-shrink-0">
+      {/* ── Right Group: View Switcher + Sort + Actions + Search + Info ── */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
         {/* macOS Segmented View Mode Picker */}
         <div className="inline-flex items-center bg-black/5 dark:bg-white/[0.06] border border-black/10 dark:border-white/10 p-0.5 rounded-lg">
           <button
@@ -342,7 +332,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
                 : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title="Icons / Grid (Cmd+1 or Ctrl+1)"
+            title="Icons / Grid (Ctrl+1)"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
           </button>
@@ -353,7 +343,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
                 : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title="List / Details (Cmd+2 or Ctrl+2)"
+            title="List / Details (Ctrl+2)"
           >
             <List className="w-3.5 h-3.5" />
           </button>
@@ -364,7 +354,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
                 : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title="Columns (Cmd+3 or Ctrl+3)"
+            title="Columns (Ctrl+3)"
           >
             <Columns className="w-3.5 h-3.5" />
           </button>
@@ -375,25 +365,24 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 ? 'bg-white dark:bg-white/20 text-gray-900 dark:text-white shadow-xs font-semibold'
                 : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title="Gallery (Cmd+4 or Ctrl+4)"
+            title="Gallery (Ctrl+4)"
           >
             <SquareCode className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Dual-Pane Mode Toggle (TotalFinder / ForkLift style) */}
+        {/* Dual-Pane Mode Toggle */}
         {onToggleDualPane && (
           <button
             onClick={onToggleDualPane}
-            className={`px-2 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all ${
+            className={`p-1.5 h-8 w-8 rounded-lg border flex items-center justify-center transition-all ${
               isDualPane
-                ? 'bg-blue-600/20 border-blue-500/50 text-blue-300 font-bold shadow-xs'
+                ? 'bg-blue-600/20 border-blue-500/50 text-blue-500 dark:text-blue-300 shadow-xs'
                 : 'border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/10 dark:hover:bg-white/10'
             }`}
-            title="Toggle Dual-Pane Split View (Cmd+Option+2 or Ctrl+Alt+2)"
+            title="Toggle Dual-Pane Split View (Ctrl+Alt+2)"
           >
             <Split className="w-3.5 h-3.5" />
-            <span className="hidden md:inline text-[11px]">Dual Pane</span>
           </button>
         )}
 
@@ -417,23 +406,25 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           <button
             onClick={onNewFolder}
             className="p-1.5 h-8 w-8 flex items-center justify-center rounded-lg border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
-            title="New Folder (Cmd+Shift+N or Ctrl+Shift+N)"
+            title="New Folder (Ctrl+Shift+N)"
           >
             <FolderPlus className="w-3.5 h-3.5 text-emerald-500" />
           </button>
         )}
 
-        {/* 🎬 Premiere Pro Project In-App Overlay Trigger */}
+        {/* Premiere Pro Project Generator Trigger */}
         {onOpenSequenceMaker && (
           <button
             onClick={onOpenSequenceMaker}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 font-semibold text-xs shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-            title="Generate Premiere Pro Project (F8) - Directly inside AFM"
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] hover:bg-black/10 dark:hover:bg-white/10 text-[var(--mac-text-primary)] font-medium text-xs transition-colors"
+            title="Generate Premiere Pro Project (F8)"
           >
-            <Film className="w-3.5 h-3.5 text-purple-400" />
-            <span className="hidden md:inline">Premiere Project</span>
+            <Film className="w-3.5 h-3.5 text-[var(--mac-accent)]" />
+            <span className="hidden lg:inline">Premiere</span>
           </button>
         )}
+
+        <div className="h-4 w-px bg-[var(--mac-border)] mx-0.5 hidden sm:block" />
 
         {/* ── macOS Action Menu [ ⋯ ] ── */}
         <div className="relative" ref={actionMenuRef}>
@@ -690,15 +681,14 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         {onToggleHoverPreview && (
           <button
             onClick={onToggleHoverPreview}
-            className={`p-1.5 h-8 px-2 flex items-center gap-1.5 rounded-lg border text-xs font-medium transition-all ${
+            className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-lg border transition-colors ${
               isHoverPreviewEnabled
-                ? 'bg-purple-600/20 text-purple-300 border-purple-500/40 shadow-xs'
+                ? 'bg-[var(--mac-accent)]/15 text-[var(--mac-accent)] border-[var(--mac-accent)]/35'
                 : 'border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/[0.06] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
             }`}
-            title={isHoverPreviewEnabled ? 'Hover Preview: Active (Hover over any media to preview)' : 'Hover Preview: Off (Click to enable)'}
+            title={isHoverPreviewEnabled ? 'Hover Preview: On' : 'Hover Preview: Off'}
           >
-            <Sparkles className={`w-3.5 h-3.5 ${isHoverPreviewEnabled ? 'text-purple-400' : ''}`} />
-            <span className="hidden xl:inline text-[11px]">Hover Preview</span>
+            <Eye className="w-3.5 h-3.5" />
           </button>
         )}
 

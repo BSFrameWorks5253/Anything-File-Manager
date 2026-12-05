@@ -391,6 +391,29 @@ async function parsePrprojFile(filePath: string): Promise<PremiereProjectParseRe
   const sequences: PremiereProjectParseResult['sequences'] = [];
   const assetsMap = new Map<string, PremiereAssetItem>();
 
+  // Build global <file id="..."> -> <pathurl> lookup for XMEML shared file references (<file id="file-1"/>)
+  const fileIdToPathUrl = new Map<string, string>();
+  const fileDefRegex = /<file\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/file>/gi;
+  let fileDefMatch: RegExpExecArray | null;
+  while ((fileDefMatch = fileDefRegex.exec(xml)) !== null) {
+    const fId = fileDefMatch[1];
+    const fBody = fileDefMatch[2];
+    const pMatch = fBody.match(/<pathurl>([^<]+)<\/pathurl>/i);
+    if (fId && pMatch && pMatch[1]) {
+      fileIdToPathUrl.set(fId, pMatch[1].trim());
+    }
+  }
+
+  const extractClipPathUrl = (cXml: string): string => {
+    const direct = (cXml.match(/<pathurl>([^<]+)<\/pathurl>/i) || [])[1];
+    if (direct && direct.trim()) return direct.trim();
+    const fileRef = (cXml.match(/<file\b[^>]*id="([^"]+)"/i) || [])[1];
+    if (fileRef && fileIdToPathUrl.has(fileRef)) {
+      return fileIdToPathUrl.get(fileRef)!;
+    }
+    return '';
+  };
+
   // ── Strategy A: Parse FCP / Premiere XMEML XML Format ──
   const seqBlocks = xml.match(/<sequence\b[\s\S]*?<\/sequence>/gi) || [];
   for (const seqXml of seqBlocks) {
@@ -430,7 +453,7 @@ async function parsePrprojFile(filePath: string): Promise<PremiereProjectParseRe
           const end = parseInt((cXml.match(/<end>([^<]+)<\/end>/i) || [])[1] || '0', 10);
           const inPt = parseInt((cXml.match(/<in>([^<]+)<\/in>/i) || [])[1] || '0', 10);
           const outPt = parseInt((cXml.match(/<out>([^<]+)<\/out>/i) || [])[1] || '0', 10);
-          const pathUrl = (cXml.match(/<pathurl>([^<]+)<\/pathurl>/i) || [])[1] || '';
+          const pathUrl = extractClipPathUrl(cXml);
 
           const resolved = resolveMediaPath(pathUrl, projectDir);
           const clipItem: PremiereClipItem = {
@@ -490,7 +513,7 @@ async function parsePrprojFile(filePath: string): Promise<PremiereProjectParseRe
           const end = parseInt((cXml.match(/<end>([^<]+)<\/end>/i) || [])[1] || '0', 10);
           const inPt = parseInt((cXml.match(/<in>([^<]+)<\/in>/i) || [])[1] || '0', 10);
           const outPt = parseInt((cXml.match(/<out>([^<]+)<\/out>/i) || [])[1] || '0', 10);
-          const pathUrl = (cXml.match(/<pathurl>([^<]+)<\/pathurl>/i) || [])[1] || '';
+          const pathUrl = extractClipPathUrl(cXml);
 
           const resolved = resolveMediaPath(pathUrl, projectDir);
           clips.push({
@@ -524,11 +547,16 @@ async function parsePrprojFile(filePath: string): Promise<PremiereProjectParseRe
       });
     }
 
+    const allClips = [...videoTracks.flatMap(t => t.clips), ...audioTracks.flatMap(t => t.clips)];
+    const maxClipEndFrames = allClips.reduce((acc, c) => Math.max(acc, c.endFrame), 0);
+    const resolvedDurationFrames = sDur > 0 ? sDur : maxClipEndFrames;
+    const resolvedDurationSec = resolvedDurationFrames > 0 ? resolvedDurationFrames / sTb : 0;
+
     sequences.push({
       id: sId,
       name: sName,
-      durationFrames: sDur,
-      durationSec: sDur > 0 ? sDur / sTb : 0,
+      durationFrames: resolvedDurationFrames,
+      durationSec: resolvedDurationSec,
       timebase: sTb,
       width: sW,
       height: sH,
