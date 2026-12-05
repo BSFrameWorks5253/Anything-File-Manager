@@ -136,6 +136,9 @@ export function MainFileManagerApp() {
     }, 180);
   }, []);
 
+  const [hoverToast, setHoverToast] = useState<'on' | 'off' | null>(null);
+  const hoverToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleToggleHoverPreview = useCallback(() => {
     setIsHoverPreviewEnabled(prev => {
       const next = !prev;
@@ -146,6 +149,9 @@ export function MainFileManagerApp() {
         setHoverItem(null);
         setHoverAnchorRect(null);
       }
+      if (hoverToastTimerRef.current) clearTimeout(hoverToastTimerRef.current);
+      setHoverToast(next ? 'on' : 'off');
+      hoverToastTimerRef.current = setTimeout(() => setHoverToast(null), 1500);
       return next;
     });
   }, []);
@@ -1074,6 +1080,20 @@ export function MainFileManagerApp() {
         }
       }
 
+      // H or Alt+H toggles Hover Preview on/off
+      if (
+        !isInput &&
+        !renamingPath &&
+        (e.key === 'h' || e.key === 'H') &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.shiftKey
+      ) {
+        e.preventDefault();
+        handleToggleHoverPreview();
+        return;
+      }
+
       // Tab key navigation across files in folder
       if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !isQuickLookOpen && filteredItems.length > 0) {
         e.preventDefault();
@@ -1115,7 +1135,8 @@ export function MainFileManagerApp() {
     handleToggleShowHidden,
     handleOpenProperties,
     isJumpPaletteOpen,
-    handleItemOpen
+    handleItemOpen,
+    handleToggleHoverPreview
   ]);
 
   const handleChooseFolder = async () => {
@@ -1718,6 +1739,20 @@ export function MainFileManagerApp() {
           handleHoverEnd();
         }}
       />
+
+      {hoverToast && (
+        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full afm-capsule text-xs font-semibold text-[var(--mac-text-primary)] flex items-center gap-2 pointer-events-none shadow-xl">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              hoverToast === 'on' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-400'
+            }`}
+          />
+          <span>Hover Preview {hoverToast === 'on' ? 'ON' : 'OFF'}</span>
+          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[var(--mac-text-muted)]">
+            H
+          </kbd>
+        </div>
+      )}
     </div>
   );
 }
