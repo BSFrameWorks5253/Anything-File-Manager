@@ -16,6 +16,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { FsItem } from '../../types';
+import { mediaService } from '../../services';
 import { MacFolderIcon } from '../common/MacIcons';
 import { isVideoExtension, isPhotoExtension, formatBytes } from '../../utils';
 import { classifyFolder } from '../../utils/afmTaxonomy';
@@ -56,8 +57,37 @@ export const FuzzyJumpPalette: React.FC<FuzzyJumpPaletteProps> = ({
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'folders' | 'slots' | 'drives' | 'recents'>('all');
+  const [dbMatches, setDbMatches] = useState<JumpCandidate[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!isOpen || q.length < 2) {
+      setDbMatches([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      mediaService.searchFuzzyIndex(q, 15).then(rows => {
+        if (!active) return;
+        setDbMatches(
+          rows.map(r => ({
+            id: `db-${r.path}`,
+            name: r.name,
+            fullPath: r.path,
+            category: 'recent',
+            categoryLabel: 'Indexed',
+            subtitle: r.path
+          }))
+        );
+      }).catch(() => {});
+    }, 80);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isOpen, query]);
 
   // Recent visited locations stored in localStorage
   const recentPaths = useMemo<string[]>(() => {
@@ -215,7 +245,10 @@ export const FuzzyJumpPalette: React.FC<FuzzyJumpPaletteProps> = ({
   // Filtered & Scored Candidates
   const filteredCandidates = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let candidates = allCandidates;
+    const seenPaths = new Set(allCandidates.map(c => c.fullPath.toLowerCase()));
+    let candidates = q.length >= 2
+      ? [...allCandidates, ...dbMatches.filter(d => !seenPaths.has(d.fullPath.toLowerCase()))]
+      : allCandidates;
 
     if (selectedFilter === 'folders') {
       candidates = candidates.filter(c => c.category === 'subfolder');
@@ -270,7 +303,7 @@ export const FuzzyJumpPalette: React.FC<FuzzyJumpPaletteProps> = ({
     }
 
     return results.slice(0, 50);
-  }, [allCandidates, query, selectedFilter]);
+  }, [allCandidates, dbMatches, query, selectedFilter]);
 
   // Ensure selectedIndex is in bounds
   useEffect(() => {

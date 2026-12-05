@@ -7,3 +7,5 @@ release
 .live/
 .agent/
 .agents/
+target/
+src-tauri/target/

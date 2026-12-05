@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Folder,
   ChevronRight,
@@ -78,6 +79,149 @@ function ColumnVideoDuration({ item, isSelected }: { item: FsItem; isSelected: b
       <Clock className="w-2.5 h-2.5 text-amber-400" />
       {formatTimelapse(duration)}
     </span>
+  );
+}
+
+interface VirtualizedColumnListProps {
+  col: ColumnLevel;
+  colIdx: number;
+  onSelectColumnItem: (colIdx: number, item: FsItem) => void;
+  onOpenItem: (item: FsItem) => void;
+  onQuickLook?: (item: FsItem) => void;
+  onContextMenu?: (e: React.MouseEvent, item: FsItem | null) => void;
+  onHoverStart?: (item: FsItem, rect: DOMRect) => void;
+  onHoverEnd?: () => void;
+}
+
+function VirtualizedColumnList({
+  col,
+  colIdx,
+  onSelectColumnItem,
+  onOpenItem,
+  onQuickLook,
+  onContextMenu,
+  onHoverStart,
+  onHoverEnd,
+}: VirtualizedColumnListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: col.items.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 32,
+    overscan: 10,
+  });
+
+  if (col.items.length === 0) {
+    return (
+      <div
+        ref={listRef}
+        onContextMenu={e => onContextMenu?.(e, null)}
+        className="flex-1 overflow-y-auto p-1"
+      >
+        <div className="p-4 text-center text-xs text-[var(--mac-text-muted)]">Empty folder</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={listRef}
+      onContextMenu={e => onContextMenu?.(e, null)}
+      className="flex-1 overflow-y-auto p-1"
+    >
+      <div
+        style={{
+          height: `${rowVirtualizer.getTotalSize()}px`,
+          width: '100%',
+          position: 'relative',
+        }}
+      >
+        {rowVirtualizer.getVirtualItems().map(virtualRow => {
+          const item = col.items[virtualRow.index];
+          if (!item) return null;
+          const isSelected = col.selectedItem?.fullPath === item.fullPath;
+          const isRaw = isRawExtension(item.ext);
+          const isPhoto = isPhotoExtension(item.ext);
+          const isVideo = isVideoExtension(item.ext);
+
+          return (
+            <div
+              key={item.fullPath}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: `${virtualRow.size}px`,
+                transform: `translateY(${virtualRow.start}px)`,
+              }}
+            >
+              <div
+                onClick={() => onSelectColumnItem(colIdx, item)}
+                onDoubleClick={() => onOpenItem(item)}
+                onMouseEnter={e => onHoverStart?.(item, e.currentTarget.getBoundingClientRect())}
+                onMouseLeave={() => onHoverEnd?.()}
+                onContextMenu={e => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onSelectColumnItem(colIdx, item);
+                  onContextMenu?.(e, item);
+                }}
+                className={`group relative w-full h-full flex items-center justify-between px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
+                  isSelected
+                    ? 'bg-[var(--mac-accent)] text-white font-medium shadow-sm'
+                    : 'text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <div className="flex items-center gap-2 truncate flex-1 min-w-0 mr-1.5">
+                  {item.isDir ? (
+                    <MacFolderIcon size={16} className="flex-shrink-0" />
+                  ) : isRaw ? (
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <ImageIcon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-rose-400'}`} />
+                      <span className="text-[9px] font-bold px-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase">
+                        RAW
+                      </span>
+                    </div>
+                  ) : isPhoto ? (
+                    <ImageIcon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-emerald-400'}`} />
+                  ) : isVideo ? (
+                    <Film className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-purple-400'}`} />
+                  ) : (
+                    <MacDocumentIcon size={16} ext={item.ext} className="flex-shrink-0" />
+                  )}
+                  <span className="truncate" title={item.name}>
+                    {item.name}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {isVideo && <ColumnVideoDuration item={item} isSelected={isSelected} />}
+                  {item.isDir ? (
+                    <ChevronRight className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-gray-500'}`} />
+                  ) : (
+                    <span className={`text-[10px] font-mono ${isSelected ? 'text-indigo-200' : 'text-gray-500'}`}>
+                      {formatBytes(item.size)}
+                    </span>
+                  )}
+                  <button
+                    onClick={e => {
+                      e.stopPropagation();
+                      onSelectColumnItem(colIdx, item);
+                      onQuickLook?.(item);
+                    }}
+                    className="opacity-0 group-hover:opacity-100 p-1 hover:bg-white/20 rounded text-gray-300 hover:text-white transition-opacity ml-1"
+                    title="Quick Look (Space)"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -231,93 +375,17 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
               </span>
             </div>
 
-            {/* Column Items List */}
-            <div
-              onContextMenu={e => onContextMenu?.(e, null)}
-              className="flex-1 overflow-y-auto p-1 space-y-0.5"
-            >
-              {col.items.length === 0 ? (
-                <div className="p-4 text-center text-xs text-[var(--mac-text-muted)]">Empty folder</div>
-              ) : (
-                col.items.map(item => {
-                  const isSelected = col.selectedItem?.fullPath === item.fullPath;
-                  const isRaw = isRawExtension(item.ext);
-                  const isPhoto = isPhotoExtension(item.ext);
-                  const isVideo = isVideoExtension(item.ext);
-
-                  return (
-                    <div
-                      key={item.fullPath}
-                      onClick={() => handleColumnClick(colIdx, item)}
-                      onDoubleClick={() => onOpenItem(item)}
-                      onMouseEnter={e => onHoverStart?.(item, e.currentTarget.getBoundingClientRect())}
-                      onMouseLeave={() => onHoverEnd?.()}
-                      onContextMenu={e => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleColumnClick(colIdx, item);
-                        onContextMenu?.(e, item);
-                      }}
-                      className={`group relative w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
-                        isSelected
-                          ? 'bg-[var(--mac-accent)] text-white font-medium shadow-sm'
-                          : 'text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 truncate flex-1 min-w-0 mr-1.5">
-                        {item.isDir ? (
-                          <MacFolderIcon size={16} className="flex-shrink-0" />
-                        ) : isRaw ? (
-                          <div className="flex items-center gap-1 flex-shrink-0">
-                            <ImageIcon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-rose-400'}`} />
-                            <span className="text-[9px] font-bold px-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase">
-                              RAW
-                            </span>
-                          </div>
-                        ) : isPhoto ? (
-                          <ImageIcon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-emerald-400'}`} />
-                        ) : isVideo ? (
-                          <Film className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-purple-400'}`} />
-                        ) : (
-                          <MacDocumentIcon size={16} ext={item.ext} className="flex-shrink-0" />
-                        )}
-                        <span className="truncate" title={item.name}>
-                          {item.name}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {/* Video Duration / Timelapse */}
-                        {isVideo && (
-                          <ColumnVideoDuration item={item} isSelected={isSelected} />
-                        )}
-
-                        {item.isDir ? (
-                          <ChevronRight className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-gray-500'}`} />
-                        ) : (
-                          <span className={`text-[10px] font-mono ${isSelected ? 'text-indigo-200' : 'text-gray-500'}`}>
-                            {formatBytes(item.size)}
-                          </span>
-                        )}
-
-                        {/* Quick Look button on hover */}
-                        <button
-                          onClick={e => {
-                            e.stopPropagation();
-                            handleColumnClick(colIdx, item);
-                            onQuickLook?.(item);
-                          }}
-                          className="opacity-0 group-hover:opacity-100 p-1 hover:bg-white/20 rounded text-gray-300 hover:text-white transition-opacity ml-1"
-                          title="Quick Look (Space)"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+            {/* Column Items List (Virtualized) */}
+            <VirtualizedColumnList
+              col={col}
+              colIdx={colIdx}
+              onSelectColumnItem={handleColumnClick}
+              onOpenItem={onOpenItem}
+              onQuickLook={onQuickLook}
+              onContextMenu={onContextMenu}
+              onHoverStart={onHoverStart}
+              onHoverEnd={onHoverEnd}
+            />
 
             {/* Draggable Resize Divider on the Right Border */}
             <div

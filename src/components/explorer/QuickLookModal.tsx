@@ -51,7 +51,9 @@ import { LutSelectorPill } from '../common/LutSelectorPill';
 import { getLutFilterStyle } from '../../utils/lutFilters';
 import { AudioWaveformBar } from '../common/AudioWaveformBar';
 import { NleShuttleBadge } from '../common/NleShuttleBadge';
-import { PsdQuickLook } from '../adobe/PsdQuickLook';
+const PsdQuickLook = React.lazy(() =>
+  import('../adobe/PsdQuickLook').then(m => ({ default: m.PsdQuickLook }))
+);
 import { PremiereProjectQuickLook } from '../adobe/PremiereProjectQuickLook';
 
 interface QuickLookModalProps {
@@ -352,7 +354,9 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
             <PremiereProjectQuickLook item={currentItem} />
           ) : isPsd ? (
             /* 2. Adobe Photoshop (.psd, .psb) Layer Studio & Canvas */
-            <PsdQuickLook item={currentItem} />
+            <React.Suspense fallback={<div className="p-8 text-center text-xs text-[var(--mac-text-muted)]">Loading PSD Inspector...</div>}>
+              <PsdQuickLook item={currentItem} />
+            </React.Suspense>
           ) : isVid ? (
             /* 3. Adobe Premiere Pro / Timeline Video Preview */
             <AdobePremiereQuickLook item={currentItem} />

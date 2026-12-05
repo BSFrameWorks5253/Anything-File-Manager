@@ -28,6 +28,7 @@ interface ThumbnailCardProps {
   colorTag?: string | null;
   density?: 'compact' | 'normal' | 'broad';
   isHoverPreviewEnabled?: boolean;
+  preloadedThumb?: string;
   onClick: (e: React.MouseEvent) => void;
   onOpen: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
@@ -59,6 +60,7 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
   colorTag = null,
   density = 'normal',
   isHoverPreviewEnabled = true,
+  preloadedThumb,
   onClick,
   onOpen,
   onContextMenu,
@@ -103,7 +105,14 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
   }, [isRenaming, item.name, item.isDir]);
 
   const cached = thumbnailService.getCached(item.fullPath);
-  const [thumb, setThumb] = useState<string | null>(cached?.thumb || null);
+  const [thumb, setThumb] = useState<string | null>(preloadedThumb || cached?.thumb || null);
+
+  useEffect(() => {
+    if (preloadedThumb) {
+      setThumb(preloadedThumb);
+      setLoadingMeta(false);
+    }
+  }, [preloadedThumb]);
   const [duration, setDuration] = useState<number>(cached?.duration || 0);
   const [loadingMeta, setLoadingMeta] = useState<boolean>(!cached && !isDirectBrowserPhoto && !item.isDir);
   const [imgError, setImgError] = useState(false);

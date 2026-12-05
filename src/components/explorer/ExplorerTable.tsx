@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Film,
   Image as ImageIcon,
@@ -115,6 +116,21 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
   const [springHoverPath, setSpringHoverPath] = useState<string | null>(null);
   const tableRenameRef = useRef<HTMLInputElement>(null);
   const springTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const rowVirtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => 34,
+    overscan: 12,
+  });
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? rowVirtualizer.getTotalSize() - virtualRows[virtualRows.length - 1].end
+      : 0;
 
   useEffect(() => {
     if (renamingPath) {
@@ -176,6 +192,7 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
 
   return (
     <div
+      ref={scrollContainerRef}
       onContextMenu={e => onContextMenu?.(e, null)}
       className="w-full h-full overflow-auto select-none mac-content transition-colors duration-200"
     >
@@ -236,7 +253,14 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
           </tr>
         </thead>
         <tbody>
-          {items.map(item => {
+          {paddingTop > 0 && (
+            <tr>
+              <td colSpan={4} style={{ height: `${paddingTop}px`, padding: 0, border: 0 }} />
+            </tr>
+          )}
+          {virtualRows.map(virtualRow => {
+            const item = items[virtualRow.index];
+            if (!item) return null;
             const isSelected = selectedPaths ? selectedPaths.has(item.fullPath) : selectedPath === item.fullPath;
             const isCut = cutPaths ? cutPaths.has(item.fullPath) : false;
             const isRenaming = renamingPath === item.fullPath;
@@ -478,6 +502,11 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
               </tr>
             );
           })}
+          {paddingBottom > 0 && (
+            <tr>
+              <td colSpan={4} style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }} />
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

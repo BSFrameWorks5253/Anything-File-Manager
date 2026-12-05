@@ -1,6 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { FsItem } from '../../types';
 import { ThumbnailCard } from './ThumbnailCard';
+import { mediaService } from '../../services';
+import { isPhotoExtension, isRawExtension } from '../../utils';
 
 interface ExplorerGridProps {
   items: FsItem[];
@@ -25,6 +28,28 @@ interface ExplorerGridProps {
   onHoverEnd?: () => void;
 }
 
+function getColumnCount(width: number, density: 'compact' | 'normal' | 'broad'): number {
+  if (density === 'compact') {
+    if (width >= 1280) return 10;
+    if (width >= 1024) return 8;
+    if (width >= 768) return 6;
+    if (width >= 640) return 4;
+    return 3;
+  }
+  if (density === 'broad') {
+    if (width >= 1280) return 5;
+    if (width >= 1024) return 4;
+    if (width >= 768) return 3;
+    return 2;
+  }
+  if (width >= 1536) return 8;
+  if (width >= 1280) return 6;
+  if (width >= 1024) return 5;
+  if (width >= 768) return 4;
+  if (width >= 640) return 3;
+  return 2;
+}
+
 export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
   items,
   selectedPath,
@@ -36,7 +61,6 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
   isHoverPreviewEnabled = true,
   onSelectItem,
   onOpenItem,
-  onQuickLook,
   onContextMenu,
   onCommitRename,
   onCancelRename,
@@ -48,18 +72,35 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
   onHoverEnd
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(1024);
   const [dragBox, setDragBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
   const isDragging = useRef(false);
 
-  const gridClass =
-    density === 'compact'
-      ? 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3 p-3 items-start content-start justify-items-center'
-      : density === 'broad'
-      ? 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 p-6 items-start content-start justify-items-center'
-      : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4 p-4 items-start content-start justify-items-center';
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateWidth = () => setContainerWidth(el.clientWidth || 1024);
+    updateWidth();
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const columnsCount = useMemo(() => getColumnCount(containerWidth, density), [containerWidth, density]);
+  const rowCount = Math.ceil(items.length / columnsCount);
+  const estimatedRowHeight = density === 'compact' ? 148 : density === 'broad' ? 236 : 182;
+  const paddingPx = density === 'compact' ? 12 : density === 'broad' ? 24 : 16;
+  const gapPx = density === 'compact' ? 12 : density === 'broad' ? 24 : 16;
+
+  const rowVirtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => containerRef.current,
+    estimateSize: () => estimatedRowHeight,
+    overscan: 4,
+  });
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    // Only trigger marquee on direct background click with primary left button
     if (e.target !== containerRef.current || e.button !== 0) return;
     const rect = containerRef.current.getBoundingClientRect();
     const startX = e.clientX - rect.left + containerRef.current.scrollLeft;
@@ -72,15 +113,14 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
     }
   };
 
-    const handleMouseMove = (e: React.MouseEvent) => {
+  const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging.current || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const currentX = e.clientX - rect.left + containerRef.current.scrollLeft;
     const currentY = e.clientY - rect.top + containerRef.current.scrollTop;
 
-    setDragBox(prev => prev ? { ...prev, x2: currentX, y2: currentY } : null);
+    setDragBox(prev => (prev ? { ...prev, x2: currentX, y2: currentY } : null));
 
-    // Dynamic selection intersection with cards
     if (dragBox && onSelectMultiple) {
       const boxX1 = Math.min(dragBox.x1, currentX);
       const boxX2 = Math.max(dragBox.x1, currentX);
@@ -91,10 +131,11 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
         const cardEls = containerRef.current.querySelectorAll<HTMLElement>('[data-item-path]');
         const matched: string[] = [];
         cardEls.forEach(el => {
-          const cLeft = el.offsetLeft;
-          const cTop = el.offsetTop;
-          const cRight = cLeft + el.offsetWidth;
-          const cBottom = cTop + el.offsetHeight;
+          const elRect = el.getBoundingClientRect();
+          const cLeft = elRect.left - rect.left + containerRef.current!.scrollLeft;
+          const cTop = elRect.top - rect.top + containerRef.current!.scrollTop;
+          const cRight = cLeft + elRect.width;
+          const cBottom = cTop + elRect.height;
 
           if (boxX1 <= cRight && boxX2 >= cLeft && boxY1 <= cBottom && boxY2 >= cTop) {
             const p = el.getAttribute('data-item-path');
@@ -113,6 +154,36 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
     }
   };
 
+  const virtualRows = rowVirtualizer.getVirtualItems();
+
+  useEffect(() => {
+    const unsub = mediaService.onThumbReady(({ filePath, thumbPath }) => {
+      const url = mediaService.toLocalResourceUrl(thumbPath);
+      setThumbMap(prev => (prev[filePath] === url ? prev : { ...prev, [filePath]: url }));
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (virtualRows.length === 0) return;
+    const timer = setTimeout(() => {
+      const visiblePaths: string[] = [];
+      for (const vr of virtualRows) {
+        const startIdx = vr.index * columnsCount;
+        const slice = items.slice(startIdx, startIdx + columnsCount);
+        for (const it of slice) {
+          if (!it.isDir && (isPhotoExtension(it.ext) || isRawExtension(it.ext)) && !thumbMap[it.fullPath]) {
+            visiblePaths.push(it.fullPath);
+          }
+        }
+      }
+      if (visiblePaths.length > 0) {
+        mediaService.requestThumbnailsBatch(visiblePaths).catch(() => {});
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [virtualRows, columnsCount, items, thumbMap]);
+
   return (
     <div
       ref={containerRef}
@@ -125,9 +196,8 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
           onContextMenu?.(e, null);
         }
       }}
-      className={`relative ${gridClass} min-h-full select-none`}
+      className="relative w-full h-full overflow-y-auto select-none"
     >
-      {/* Rubberband marquee selection box */}
       {dragBox && (
         <div
           style={{
@@ -140,40 +210,77 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
         />
       )}
 
-      {items.map(item => {
-        const isSelected = selectedPaths ? selectedPaths.has(item.fullPath) : selectedPath === item.fullPath;
-        const isCut = cutPaths ? cutPaths.has(item.fullPath) : false;
-        const isRenaming = renamingPath === item.fullPath;
-        const tag = colorTags[item.fullPath] || null;
+      <div
+        style={{
+          height: `${rowVirtualizer.getTotalSize() + paddingPx * 2}px`,
+          width: '100%',
+          position: 'relative',
+        }}
+      >
+        {virtualRows.map(virtualRow => {
+          const startIdx = virtualRow.index * columnsCount;
+          const rowItems = items.slice(startIdx, startIdx + columnsCount);
 
-        return (
-          <ThumbnailCard
-            key={item.fullPath}
-            item={item}
-            density={density}
-            isSelected={isSelected}
-            selectedPaths={selectedPaths}
-            isCut={isCut}
-            isRenaming={isRenaming}
-            colorTag={tag}
-            isHoverPreviewEnabled={isHoverPreviewEnabled}
-            onClick={e => onSelectItem(item, e)}
-            onOpen={() => onOpenItem(item)}
-            onContextMenu={e => {
-              e.preventDefault();
-              e.stopPropagation();
-              onSelectItem(item, e);
-              onContextMenu?.(e, item);
-            }}
-            onCommitRename={newName => onCommitRename?.(item, newName)}
-            onCancelRename={onCancelRename}
-            onDropItems={onDropItems}
-            onSpringOpen={onSpringOpenFolder}
-            onHoverStart={onHoverStart}
-            onHoverEnd={onHoverEnd}
-          />
-        );
-      })}
+          return (
+            <div
+              key={virtualRow.key}
+              data-index={virtualRow.index}
+              ref={rowVirtualizer.measureElement}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${virtualRow.start + paddingPx}px)`,
+                display: 'grid',
+                gridTemplateColumns: `repeat(${columnsCount}, minmax(0, 1fr))`,
+                gap: `${gapPx}px`,
+                paddingLeft: `${paddingPx}px`,
+                paddingRight: `${paddingPx}px`,
+                paddingBottom: `${gapPx}px`,
+                justifyItems: 'center',
+                alignItems: 'start',
+              }}
+            >
+              {rowItems.map(item => {
+                const isSelected = selectedPaths ? selectedPaths.has(item.fullPath) : selectedPath === item.fullPath;
+                const isCut = cutPaths ? cutPaths.has(item.fullPath) : false;
+                const isRenaming = renamingPath === item.fullPath;
+                const tag = colorTags[item.fullPath] || null;
+
+                return (
+                  <ThumbnailCard
+                    key={item.fullPath}
+                    item={item}
+                    density={density}
+                    isSelected={isSelected}
+                    selectedPaths={selectedPaths}
+                    isCut={isCut}
+                    isRenaming={isRenaming}
+                    colorTag={tag}
+                    isHoverPreviewEnabled={isHoverPreviewEnabled}
+                    preloadedThumb={thumbMap[item.fullPath]}
+                    onClick={e => onSelectItem(item, e)}
+                    onOpen={() => onOpenItem(item)}
+                    onContextMenu={e => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSelectItem(item, e);
+                      onContextMenu?.(e, item);
+                    }}
+                    onCommitRename={newName => onCommitRename?.(item, newName)}
+                    onCancelRename={onCancelRename}
+                    onDropItems={onDropItems}
+                    onSpringOpen={onSpringOpenFolder}
+                    onHoverStart={onHoverStart}
+                    onHoverEnd={onHoverEnd}
+                  />
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

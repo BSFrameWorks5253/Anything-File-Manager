@@ -17,46 +17,28 @@ export function useMediaNavigation() {
   const currentPathRef = useRef('');
   currentPathRef.current = currentPath;
 
-  const navigate = useCallback(async (dirPath: string) => {
-    if (!dirPath) return;
-    const reqSeq = ++navSeqRef.current;
-    setLoading(true);
-    try {
-      const results = await mediaService.listDir(dirPath);
-      if (reqSeq !== navSeqRef.current) {
-        // Discard stale in-flight results
-        return;
-      }
-      setItems(results || []);
-      setCurrentPath(dirPath);
-      setHistory(prev => {
-        const next = [...prev.slice(0, historyIdx + 1), dirPath];
-        setHistoryIdx(next.length - 1);
-        return next;
-      });
-    } catch (err) {
-      if (reqSeq === navSeqRef.current) {
-        console.error('[useMediaNavigation] navigate error:', err);
-        setItems([]);
-      }
-    } finally {
-      if (reqSeq === navSeqRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [historyIdx]);
-
   const loadPath = useCallback(async (p: string) => {
     if (!p) return;
     const reqSeq = ++navSeqRef.current;
     setLoading(true);
+    let firstChunk = true;
     try {
-      const results = await mediaService.listDir(p);
-      if (reqSeq !== navSeqRef.current) {
-        return;
+      await mediaService.listDirStream(p, (chunk) => {
+        if (reqSeq !== navSeqRef.current) return;
+        if (firstChunk) {
+          firstChunk = false;
+          setItems(chunk);
+          setCurrentPath(p);
+          setLoading(false);
+        } else {
+          setItems(prev => [...prev, ...chunk]);
+        }
+      });
+      if (reqSeq === navSeqRef.current && firstChunk) {
+        setItems([]);
+        setCurrentPath(p);
       }
-      setItems(results || []);
-      setCurrentPath(p);
+      mediaService.watchDir(p).catch(() => {});
     } catch (err) {
       if (reqSeq === navSeqRef.current) {
         console.error('[useMediaNavigation] loadPath error:', err);
@@ -68,6 +50,16 @@ export function useMediaNavigation() {
       }
     }
   }, []);
+
+  const navigate = useCallback(async (dirPath: string) => {
+    if (!dirPath) return;
+    setHistory(prev => {
+      const next = [...prev.slice(0, historyIdx + 1), dirPath];
+      setHistoryIdx(next.length - 1);
+      return next;
+    });
+    await loadPath(dirPath);
+  }, [historyIdx, loadPath]);
 
   const goBack = useCallback(() => {
     if (historyIdx > 0) {
@@ -139,8 +131,15 @@ export function useMediaNavigation() {
       }
     })();
 
+    const unsubWatch = mediaService.onFsChanged((changedDir) => {
+      if (isMounted && currentPathRef.current && changedDir.toLowerCase() === currentPathRef.current.toLowerCase()) {
+        loadPath(currentPathRef.current);
+      }
+    });
+
     return () => {
       isMounted = false;
+      unsubWatch();
     };
   }, []);
 

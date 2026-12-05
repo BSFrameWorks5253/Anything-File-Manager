@@ -25,8 +25,14 @@ import { FullscreenViewer } from './components/viewer';
 import { MacStandaloneMediaPlayer } from './components/viewer/MacStandaloneMediaPlayer';
 import { DefaultAppsModal, SettingsModal, PropertiesModal, FuzzyJumpPalette, BatchRenameModal } from './components/modals';
 import { HoverMediaPreview } from './components/common/HoverMediaPreview';
-import { PremierePreflightModal } from './components/afm/PremierePreflightModal';
-import { DualSyncPanel, DualSyncConfig } from './components/afm/DualSyncPanel';
+import type { DualSyncConfig } from './components/afm/DualSyncPanel';
+
+const PremierePreflightModal = React.lazy(() =>
+  import('./components/afm/PremierePreflightModal').then(m => ({ default: m.PremierePreflightModal }))
+);
+const DualSyncPanel = React.lazy(() =>
+  import('./components/afm/DualSyncPanel').then(m => ({ default: m.DualSyncPanel }))
+);
 
 export function MainFileManagerApp() {
   const {
@@ -1176,11 +1182,13 @@ export function MainFileManagerApp() {
 
   if (dualSyncConfig) {
     return (
-      <DualSyncPanel
-        config={dualSyncConfig}
-        onClose={() => setDualSyncConfig(null)}
-        onPreviewItem={(item) => setActiveItem(item)}
-      />
+      <React.Suspense fallback={<div className="h-screen flex items-center justify-center text-sm text-[var(--mac-text-muted)]">Loading Dual Sync...</div>}>
+        <DualSyncPanel
+          config={dualSyncConfig}
+          onClose={() => setDualSyncConfig(null)}
+          onPreviewItem={(item) => setActiveItem(item)}
+        />
+      </React.Suspense>
     );
   }
 
@@ -1633,17 +1641,19 @@ export function MainFileManagerApp() {
 
       {/* One Tap Sequence Maker & Preflight Modal */}
       {preflightTarget && (
-        <PremierePreflightModal
-          isOpen={isPreflightOpen}
-          onClose={() => setIsPreflightOpen(false)}
-          folderPath={preflightTarget.folderPath}
-          folderName={preflightTarget.folderName}
-          videoClipCount={preflightTarget.clipCount}
-          cumulativeDuration={preflightTarget.duration}
-          onSuccess={() => {
-            refresh();
-          }}
-        />
+        <React.Suspense fallback={null}>
+          <PremierePreflightModal
+            isOpen={isPreflightOpen}
+            onClose={() => setIsPreflightOpen(false)}
+            folderPath={preflightTarget.folderPath}
+            folderName={preflightTarget.folderName}
+            videoClipCount={preflightTarget.clipCount}
+            cumulativeDuration={preflightTarget.duration}
+            onSuccess={() => {
+              refresh();
+            }}
+          />
+        </React.Suspense>
       )}
       {/* Full File / Folder Properties Modal */}
       <PropertiesModal
