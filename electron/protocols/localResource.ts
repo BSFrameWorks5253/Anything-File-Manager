@@ -31,7 +31,9 @@ export function registerLocalResourceProtocol(): void {
  * - URL percent-encoding (%20, %23, %3F, UTF-8 unicode)
  */
 function extractLocalPath(requestUrl: string): string {
-  let raw = requestUrl.replace(/^local-resource:\/\//i, '');
+  // Strip URL hash fragments (#toolbar=0...) and query strings (?...) before decoding path
+  let raw = requestUrl.split('#')[0].split('?')[0];
+  raw = raw.replace(/^local-resource:\/\//i, '');
   raw = raw.replace(/^localhost[\/\\]/i, '');
   raw = raw.replace(/^\/+/, '');
   raw = decodeURIComponent(raw);
