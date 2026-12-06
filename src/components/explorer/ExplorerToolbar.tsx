@@ -31,10 +31,13 @@ import {
   Film,
   Split,
   Sparkles,
-  Home
+  Home,
+  Minus,
+  Square
 } from 'lucide-react';
 import { ViewMode, SortField, SortOrder } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
+import { mediaService } from '../../services';
 import { MacFolderIcon } from '../common/MacIcons';
 
 interface ExplorerToolbarProps {
@@ -205,7 +208,10 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   const currentFolderName = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : 'Studio Launchpad';
 
   return (
-    <header className="flex items-center justify-between px-3 py-2 rounded-2xl afm-capsule select-none transition-colors duration-200 z-30 gap-2">
+    <header
+      data-tauri-drag-region
+      className="flex items-center justify-between px-3 py-2 rounded-2xl afm-capsule select-none transition-colors duration-200 z-30 gap-2"
+    >
       {/* ── Left: AFM Brand Emblem + Rail Toggle + Kinetic Nav Cluster ── */}
       <div className="flex items-center gap-2 flex-shrink-0">
         {/* Bespoke AFM Geometric Emblem */}
@@ -708,6 +714,34 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
             </div>
           </div>
         )}
+
+        {/* Window Controls: Minimize, Maximize, Close */}
+        <div className="flex items-center gap-1 pl-2 ml-1 border-l border-[var(--mac-border-subtle)] shrink-0">
+          <button
+            onClick={() => mediaService.minimizeWindow()}
+            className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl text-[var(--mac-text-secondary)] hover:bg-black/10 dark:hover:bg-white/10 hover:text-[var(--mac-text-primary)] transition-colors"
+            title="Minimize"
+            aria-label="Minimize window"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => mediaService.maximizeWindow()}
+            className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl text-[var(--mac-text-secondary)] hover:bg-black/10 dark:hover:bg-white/10 hover:text-[var(--mac-text-primary)] transition-colors"
+            title="Maximize / Restore"
+            aria-label="Maximize or restore window"
+          >
+            <Square className="w-3 h-3" />
+          </button>
+          <button
+            onClick={() => mediaService.closeWindow()}
+            className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl text-[var(--mac-text-secondary)] hover:bg-red-500 hover:text-white transition-colors"
+            title="Close"
+            aria-label="Close window"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </header>
   );
