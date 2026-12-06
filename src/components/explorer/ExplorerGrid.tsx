@@ -172,7 +172,8 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
         const startIdx = vr.index * columnsCount;
         const slice = items.slice(startIdx, startIdx + columnsCount);
         for (const it of slice) {
-          if (!it.isDir && (isPhotoExtension(it.ext) || isRawExtension(it.ext)) && !thumbMap[it.fullPath]) {
+          const ext = it.ext.toLowerCase();
+          if (!it.isDir && (isPhotoExtension(ext) || isRawExtension(ext) || ext === 'psd' || ext === 'psb') && !thumbMap[it.fullPath]) {
             visiblePaths.push(it.fullPath);
           }
         }

@@ -112,7 +112,7 @@ export async function createTauriPlatformApi(): Promise<ExtendedPlatformAPI> {
     getVideoDuration: (filePath: string) => invoke('get_video_duration', { filePath }),
     toLocalResourceUrl: (filePath: string) => {
       const normalized = filePath.replace(/\\/g, '/').replace(/^\//, '');
-      return `local-resource:///${encodeURI(normalized).replace(/#/g, '%23').replace(/\?/g, '%3F')}`;
+      return `http://local-resource.localhost/${encodeURI(normalized).replace(/#/g, '%23').replace(/\?/g, '%3F')}`;
     },
     onOpenTarget: (cb: (targetPath: string) => void) => createSyncListener<string>('media:openTarget', cb),
     registerDefaultViewer: (categories: ('videos' | 'photos')[]) => invoke('register_default_viewer', { categories }),

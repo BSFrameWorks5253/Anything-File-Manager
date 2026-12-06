@@ -405,7 +405,7 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
           )
         ) : isDirectBrowserPhoto ? (
           /* Standard Photo (JPG, PNG, WEBP, GIF, etc.) */
-          <div className="relative w-full h-full p-1 flex items-center justify-center">
+          <div className="relative w-full h-full p-1 flex items-center justify-center bg-black/[0.03] dark:bg-white/[0.03] rounded-xl overflow-hidden">
             {imgError && !thumb ? (
               <div className="flex flex-col items-center justify-center text-gray-400">
                 <ImageIcon className="w-8 h-8 opacity-40" />
@@ -430,7 +430,7 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
                     setImgError(true);
                   }
                 }}
-                className="max-h-full max-w-full object-cover rounded-lg shadow-sm border border-black/10 dark:border-white/10 group-hover:scale-105 transition-transform duration-200"
+                className="w-full h-full object-cover rounded-xl shadow-sm border border-black/10 dark:border-white/10 group-hover:scale-[1.03] transition-transform duration-200"
               />
             )}
           </div>
@@ -450,13 +450,13 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
                 playsInline
                 preload="auto"
                 onError={() => setVideoPlayError(true)}
-                className="max-h-full max-w-full object-cover rounded-lg shadow-sm border border-purple-500/40 group-hover:scale-105 transition-transform duration-200"
+                className="w-full h-full object-cover rounded-xl shadow-sm border border-purple-500/40 group-hover:scale-[1.03] transition-transform duration-200"
               />
             ) : thumb ? (
               <img
                 src={thumb}
                 alt={item.name}
-                className="max-h-full max-w-full object-cover rounded-lg shadow-sm border border-black/10 dark:border-white/10 group-hover:scale-105 transition-transform duration-200"
+                className="w-full h-full object-cover rounded-xl shadow-sm border border-black/10 dark:border-white/10 group-hover:scale-[1.03] transition-transform duration-200"
               />
             ) : (
               <div className="flex flex-col items-center justify-center text-purple-500 dark:text-purple-400">
@@ -546,7 +546,7 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
           />
         ) : (
           <span
-            className={`text-xs leading-snug line-clamp-2 px-2 py-0.5 rounded-lg transition-all break-words ${labelMaxWidth} ${
+            className={`text-xs leading-tight line-clamp-2 px-2 py-0.5 rounded-lg transition-all [overflow-wrap:anywhere] ${labelMaxWidth} ${
               isSelected
                 ? 'bg-[var(--mac-accent)] text-white font-semibold shadow-sm'
                 : 'text-[var(--mac-text-primary)] font-medium group-hover:text-[var(--mac-accent)]'

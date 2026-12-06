@@ -219,7 +219,21 @@ pub fn generate_image_thumbnail(db: &AfmDb, file_path: &str, max_dim: u32) -> Op
         }
     }
 
-    let img = ImageReader::open(path).ok()?.with_guessed_format().ok()?.decode().ok()?;
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_lowercase())
+        .unwrap_or_default();
+
+    let img = if ext == "psd" || ext == "psb" {
+        let bytes = fs::read(path).ok()?;
+        let psd_doc = psd::Psd::from_bytes(&bytes).ok()?;
+        let rgba = psd_doc.rgba();
+        let buf = image::RgbaImage::from_raw(psd_doc.width(), psd_doc.height(), rgba)?;
+        image::DynamicImage::ImageRgba8(buf)
+    } else {
+        ImageReader::open(path).ok()?.with_guessed_format().ok()?.decode().ok()?
+    };
     let (w, h) = (img.width(), img.height());
     let (dst_w, dst_h) = if w <= max_dim && h <= max_dim {
         (w.max(1), h.max(1))
