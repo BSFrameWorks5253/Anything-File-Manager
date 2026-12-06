@@ -212,22 +212,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
       data-tauri-drag-region
       className="flex items-center justify-between px-3 py-2 rounded-2xl afm-capsule select-none transition-colors duration-200 z-30 gap-2"
     >
-      {/* ── Left: AFM Brand Emblem + Rail Toggle + Kinetic Nav Cluster ── */}
+      {/* ── Left: Rail Toggle + Kinetic Nav Cluster ── */}
       <div className="flex items-center gap-2 flex-shrink-0">
-        {/* Bespoke AFM Geometric Emblem */}
-        <button
-          onClick={onGoHome}
-          className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] hover:bg-[var(--mac-accent)]/15 border border-[var(--mac-border-subtle)] transition-all group"
-          title="Studio Home"
-        >
-          <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[var(--mac-accent)] to-indigo-600 flex items-center justify-center text-white font-display font-bold text-[11px] tracking-tighter shadow-sm">
-            AF
-          </span>
-          <span className="hidden lg:inline font-display font-bold text-xs tracking-tight text-[var(--mac-text-primary)]">
-            ANYTHING
-          </span>
-        </button>
-
         {onToggleSidebar && (
           <button
             onClick={onToggleSidebar}
@@ -325,20 +311,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
             <Edit2 className="w-3 h-3 text-[var(--mac-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
           </div>
         )}
-
-        {onOpenJumpPalette && (
-          <button
-            onClick={onOpenJumpPalette}
-            className="flex items-center gap-1.5 px-2.5 h-8 rounded-xl bg-black/[0.035] dark:bg-white/[0.04] hover:bg-[var(--mac-accent)]/12 border border-[var(--mac-border-subtle)] hover:border-[var(--mac-accent)]/40 text-xs text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-all font-medium flex-shrink-0"
-            title="Fuzzy Jump Palette (Ctrl+P)"
-          >
-            <Search className="w-3.5 h-3.5 text-[var(--mac-accent)]" />
-            <span className="hidden xl:inline text-[11px]">Jump</span>
-            <span className="text-[9.5px] font-mono opacity-65 bg-black/5 dark:bg-white/10 px-1.5 py-0.5 rounded-md">
-              ⌘P
-            </span>
-          </button>
-        )}
       </div>
 
       {/* ── Right: View Morph, Dual-Pane, Studio Tools, Search & Inspector ── */}
@@ -370,22 +342,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           })}
         </div>
 
-        {/* Dual-Pane Split */}
-        {onToggleDualPane && (
-          <button
-            onClick={onToggleDualPane}
-            className={`px-2.5 h-8 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              isDualPane
-                ? 'bg-[var(--mac-accent)]/18 border-[var(--mac-accent)]/50 text-[var(--mac-accent)] shadow-xs'
-                : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
-            }`}
-            title="Toggle Dual-Pane Split View (Ctrl+Alt+2)"
-          >
-            <Split className="w-3.5 h-3.5" />
-            <span className="hidden md:inline text-[11px]">Split</span>
-          </button>
-        )}
-
         {/* Sort Pill */}
         <div className="hidden sm:flex items-center bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] rounded-xl px-2 h-8 gap-1 text-xs text-[var(--mac-text-secondary)]">
           <ArrowUpDown className="w-3 h-3 text-[var(--mac-text-muted)]" />
@@ -409,18 +365,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
             title="New Folder (Ctrl+Shift+N)"
           >
             <FolderPlus className="w-3.5 h-3.5" />
-          </button>
-        )}
-
-        {/* Premiere Project Trigger */}
-        {onOpenSequenceMaker && (
-          <button
-            onClick={onOpenSequenceMaker}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-indigo-500/35 bg-indigo-500/12 hover:bg-indigo-500/22 text-indigo-300 font-semibold text-xs transition-all"
-            title="Generate Premiere Pro Project (F8)"
-          >
-            <Film className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="hidden xl:inline">Premiere</span>
           </button>
         )}
 
@@ -623,6 +567,22 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
                 </div>
               </button>
 
+              {onOpenSequenceMaker && (
+                <button
+                  onClick={() => {
+                    setIsActionMenuOpen(false);
+                    onOpenSequenceMaker();
+                  }}
+                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white text-[var(--mac-text-primary)] transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <Film className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Premiere Project</span>
+                  </div>
+                  <span className="text-[10px] opacity-60">F8</span>
+                </button>
+              )}
+
               {onOpenSettings && (
                 <button
                   onClick={() => {
@@ -662,29 +622,16 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           )}
         </div>
 
-        {/* Hover Preview Toggle */}
-        {onToggleHoverPreview && (
+        {/* Settings Button */}
+        {onOpenSettings && (
           <button
-            onClick={onToggleHoverPreview}
-            className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border transition-all ${
-              isHoverPreviewEnabled
-                ? 'bg-indigo-500/18 text-indigo-300 border-indigo-400/40'
-                : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
-            }`}
-            title={isHoverPreviewEnabled ? 'Hover Preview: Active (Press H to toggle)' : 'Hover Preview: Off (Press H to toggle)'}
+            onClick={onOpenSettings}
+            className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-colors"
+            title="Settings (Ctrl+,)"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Settings className="w-3.5 h-3.5" />
           </button>
         )}
-
-        {/* Direct Theme Polarity Switch */}
-        <button
-          onClick={toggleTheme}
-          className="p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)] transition-colors"
-          title={actualTheme === 'dark' ? 'Switch to Alabaster Light' : 'Switch to Obsidian Dark'}
-        >
-          {actualTheme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
-        </button>
 
         {/* Inspector Toggle */}
         <button

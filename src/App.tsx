@@ -1589,15 +1589,6 @@ export function MainFileManagerApp() {
         />
       )}
 
-      {/* Bottom Status Bar */}
-      <ExplorerStatusBar
-        totalShown={filteredItems.length}
-        allItems={items}
-        selectedPath={selectedPath}
-        selectedCount={selectedPaths.size}
-        selectedSize={selectedSize}
-      />
-
       {/* Windows / macOS Explorer Right-Click Context Menu */}
       <ExplorerContextMenu
         menu={contextMenu}
@@ -1701,6 +1692,8 @@ export function MainFileManagerApp() {
         onOpenDefaultAppsModal={() => setIsDefaultAppsModalOpen(true)}
         showHidden={showHidden}
         onToggleShowHidden={handleToggleShowHidden}
+        isHoverPreviewEnabled={isHoverPreviewEnabled}
+        onToggleHoverPreview={handleToggleHoverPreview}
       />
 
       {/* macOS Spotlight / Fuzzy Quick Jump Palette (Cmd+P / Ctrl+P / Cmd+Shift+G) */}

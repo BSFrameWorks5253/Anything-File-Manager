@@ -27,6 +27,8 @@ interface SettingsModalProps {
   onOpenDefaultAppsModal?: () => void;
   showHidden?: boolean;
   onToggleShowHidden?: () => void;
+  isHoverPreviewEnabled?: boolean;
+  onToggleHoverPreview?: () => void;
 }
 
 const ACCENT_COLORS = [
@@ -45,7 +47,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSetDefaultViewMode,
   onOpenDefaultAppsModal,
   showHidden = false,
-  onToggleShowHidden
+  onToggleShowHidden,
+  isHoverPreviewEnabled = true,
+  onToggleHoverPreview
 }) => {
   const { theme, actualTheme, setTheme, accentColor, setAccentColor } = useTheme();
   const [activeTab, setActiveTab] = useState<'appearance' | 'general' | 'cache'>('appearance');
@@ -298,6 +302,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
                         showHidden ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+
+              {/* Hover Media Preview */}
+              {onToggleHoverPreview && (
+                <div className="p-4 rounded-xl border mac-border mac-header flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold mac-text-primary block">
+                      Hover Media Preview
+                    </span>
+                    <span className="text-[11px] mac-text-secondary block mt-0.5">
+                      Show instant popover preview for photos, videos, PDFs, and documents on hover
+                    </span>
+                    <span className="text-[10px] text-[var(--mac-text-muted)] block mt-0.5">
+                      Shortcut: H
+                    </span>
+                  </div>
+                  <button
+                    onClick={onToggleHoverPreview}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                      isHoverPreviewEnabled ? 'bg-[var(--mac-accent)]' : 'bg-gray-300 dark:bg-gray-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        isHoverPreviewEnabled ? 'translate-x-6' : 'translate-x-1'
                       }`}
                     />
                   </button>

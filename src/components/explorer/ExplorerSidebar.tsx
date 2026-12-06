@@ -162,42 +162,6 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       style={{ width: `${width}px` }}
       className="flex-shrink-0 rounded-2xl afm-island-sidebar overflow-y-auto flex flex-col p-3 gap-4 select-none text-[var(--mac-text-primary)] transition-colors duration-200"
     >
-      {/* ── Section 1: Media Spectrum 2x2 Matrix ── */}
-      <div>
-        <div className="px-1.5 pb-2 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">
-          <Sparkles className="w-3 h-3 text-[var(--mac-accent)]" />
-          <span>Media Spectrum</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {[
-            { id: 'all' as FilterCategory, label: 'All', icon: Sparkles, activeCls: 'border-[var(--mac-accent)]/50 bg-[var(--mac-accent)]/15 text-[var(--mac-text-primary)]' },
-            { id: 'photo' as FilterCategory, label: 'Stills', icon: ImageIcon, activeCls: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300' },
-            { id: 'video' as FilterCategory, label: 'Motion', icon: Film, activeCls: 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300' },
-            { id: 'timelapse' as FilterCategory, label: 'Lapse', icon: Clock, activeCls: 'border-amber-500/50 bg-amber-500/15 text-amber-300' }
-          ].map(item => {
-            const Icon = item.icon;
-            const active = filterCategory === item.id && !selectedTagColor;
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onSelectTagColor?.(null);
-                  onSetFilterCategory(item.id);
-                }}
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all ${
-                  active
-                    ? item.activeCls + ' shadow-xs'
-                    : 'border-[var(--mac-border-subtle)] bg-black/[0.03] dark:bg-white/[0.025] text-[var(--mac-text-secondary)] hover:bg-black/[0.06] dark:hover:bg-white/[0.06] hover:text-[var(--mac-text-primary)]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* ── Section 2: Pinned Spaces (Quick Access) ── */}
       <div>
         <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">
@@ -294,58 +258,6 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     />
                   </div>
                 )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Section 4: Smart Lenses ── */}
-      <div>
-        <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <Zap className="w-3 h-3 text-[var(--mac-accent)]" />
-            <span>Smart Lenses</span>
-          </span>
-          {smartFilter && (
-            <button
-              onClick={() => onSelectSmartFilter?.(null)}
-              className="text-[10px] font-bold text-[var(--mac-accent)] hover:underline flex items-center gap-0.5 lowercase tracking-normal"
-              title="Clear smart filter"
-            >
-              <X className="w-3 h-3" />
-              <span>clear</span>
-            </button>
-          )}
-        </div>
-        <div className="space-y-1">
-          {[
-            { id: 'hfr', label: 'High Frame Rate', icon: <Film className="w-3.5 h-3.5 text-rose-400" />, badge: '60+fps' },
-            { id: 'raw', label: 'RAW Stills', icon: <ImageIcon className="w-3.5 h-3.5 text-amber-400" />, badge: '.RAW' },
-            { id: 'recent', label: 'Recent Shoots', icon: <Clock className="w-3.5 h-3.5 text-cyan-400" />, badge: '48h' },
-            { id: 'large', label: 'Large Clips', icon: <HardDrive className="w-3.5 h-3.5 text-indigo-400" />, badge: '>2GB' }
-          ].map(s => {
-            const isSelected = smartFilter === s.id;
-            return (
-              <button
-                key={s.id}
-                onClick={() => {
-                  onSelectTagColor?.(null);
-                  onSelectSmartFilter?.(isSelected ? null : s.id);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all border ${
-                  isSelected
-                    ? 'bg-indigo-500/20 border-indigo-400/45 text-[var(--mac-text-primary)] font-semibold shadow-xs'
-                    : 'border-transparent text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)]'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  {s.icon}
-                  <span className="truncate">{s.label}</span>
-                </div>
-                <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10 text-[var(--mac-text-muted)] flex-shrink-0">
-                  {s.badge}
-                </span>
               </button>
             );
           })}
