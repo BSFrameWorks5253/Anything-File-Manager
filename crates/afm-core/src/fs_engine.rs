@@ -931,6 +931,159 @@ pub fn spawn_dir_watcher(
     });
 }
 
+pub fn deep_search_dir(dir_path: &str, query: &str, max_results: usize) -> Vec<FsItem> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return vec![];
+    }
+    let mut results = Vec::new();
+    for entry in jwalk::WalkDir::new(dir_path).min_depth(1).skip_hidden(true) {
+        let Ok(entry) = entry else { continue };
+        let name = entry.file_name().to_string_lossy();
+        if !name.to_lowercase().contains(&q) {
+            continue;
+        }
+        if let Some(item) = fs_item_from_path(&entry.path()) {
+            results.push(item);
+            if results.len() >= max_results {
+                break;
+            }
+        }
+    }
+    results
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveListResult {
+    pub ok: bool,
+    pub entries: Vec<String>,
+    pub total_count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveExtractResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dest_dir: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+pub fn list_archive_contents(archive_path: &str) -> ArchiveListResult {
+    let mut cmd = std::process::Command::new("tar.exe");
+    cmd.args(["-tf", archive_path]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    match cmd.output() {
+        Ok(out) if out.status.success() => {
+            let text = String::from_utf8_lossy(&out.stdout);
+            let all: Vec<String> = text
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+            let total_count = all.len();
+            let entries = all.into_iter().take(150).collect();
+            ArchiveListResult {
+                ok: true,
+                entries,
+                total_count,
+                error: None,
+            }
+        }
+        Ok(out) => ArchiveListResult {
+            ok: false,
+            entries: vec![],
+            total_count: 0,
+            error: Some(String::from_utf8_lossy(&out.stderr).into_owned()),
+        },
+        Err(e) => ArchiveListResult {
+            ok: false,
+            entries: vec![],
+            total_count: 0,
+            error: Some(e.to_string()),
+        },
+    }
+}
+
+pub fn extract_archive(archive_path: &str, dest_dir: Option<&str>) -> ArchiveExtractResult {
+    let arch = Path::new(archive_path);
+    let target_dir = match dest_dir {
+        Some(d) if !d.trim().is_empty() => PathBuf::from(d),
+        _ => {
+            let parent = arch.parent().unwrap_or_else(|| Path::new("."));
+            let stem = arch
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "Extracted".into());
+            unique_child_path(parent, &stem, true)
+        }
+    };
+    if let Err(e) = fs::create_dir_all(&target_dir) {
+        return ArchiveExtractResult {
+            ok: false,
+            dest_dir: None,
+            error: Some(e.to_string()),
+        };
+    }
+
+    let mut cmd = std::process::Command::new("tar.exe");
+    cmd.args(["-xf", archive_path, "-C"])
+        .arg(&target_dir);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    match cmd.output() {
+        Ok(out) if out.status.success() => ArchiveExtractResult {
+            ok: true,
+            dest_dir: Some(target_dir.to_string_lossy().into_owned()),
+            error: None,
+        },
+        Ok(out) => ArchiveExtractResult {
+            ok: false,
+            dest_dir: None,
+            error: Some(String::from_utf8_lossy(&out.stderr).into_owned()),
+        },
+        Err(e) => ArchiveExtractResult {
+            ok: false,
+            dest_dir: None,
+            error: Some(e.to_string()),
+        },
+    }
+}
+
+pub fn open_in_terminal(dir_path: &str) -> bool {
+    #[cfg(windows)]
+    {
+        let target = if Path::new(dir_path).is_dir() {
+            dir_path.to_string()
+        } else {
+            Path::new(dir_path)
+                .parent()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_else(|| dir_path.to_string())
+        };
+        return std::process::Command::new("cmd.exe")
+            .args(["/C", "start", "powershell.exe", "-NoExit", "-Command", &format!("Set-Location -LiteralPath '{}'", target.replace('\'', "''"))])
+            .spawn()
+            .is_ok();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = dir_path;
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

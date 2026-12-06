@@ -96,6 +96,10 @@ fn main() {
             commands::load_user_profile,
             commands::get_initial_dual_sync,
             commands::clear_initial_dual_sync,
+            commands::deep_search_dir,
+            commands::list_archive_contents,
+            commands::extract_archive,
+            commands::open_in_terminal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Anything File Manager");

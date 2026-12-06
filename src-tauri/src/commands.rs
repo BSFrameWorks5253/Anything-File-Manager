@@ -7,8 +7,9 @@ use afm_core::afm_prod::{
 };
 use afm_core::db::{AfmDb, FuzzyIndexEntry};
 use afm_core::fs_engine::{
-    self, BatchRenameInput, BatchRenameResult, CrudPathResult, DeleteResult, FsItem, PasteResult,
-    ReadImageBase64Result, ReadTextFileResult, SiblingMediaResult, UndoRenameResult,
+    self, ArchiveExtractResult, ArchiveListResult, BatchRenameInput, BatchRenameResult,
+    CrudPathResult, DeleteResult, FsItem, PasteResult, ReadImageBase64Result, ReadTextFileResult,
+    SiblingMediaResult, UndoRenameResult,
 };
 use afm_core::thumbnails::{self, VideoMetadataResult};
 use afm_core::win_shell::{
@@ -736,4 +737,42 @@ pub async fn clear_initial_dual_sync(state: tauri::State<'_, AppState>) -> Resul
     let mut guard = state.initial_dual_sync.lock().unwrap();
     *guard = None;
     Ok(true)
+}
+
+#[tauri::command]
+pub async fn deep_search_dir(
+    dir_path: String,
+    query: String,
+    max_results: Option<usize>,
+) -> Result<Vec<FsItem>, String> {
+    let lim = max_results.unwrap_or(200);
+    tokio::task::spawn_blocking(move || fs_engine::deep_search_dir(&dir_path, &query, lim))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn list_archive_contents(archive_path: String) -> Result<ArchiveListResult, String> {
+    tokio::task::spawn_blocking(move || fs_engine::list_archive_contents(&archive_path))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn extract_archive(
+    archive_path: String,
+    dest_dir: Option<String>,
+) -> Result<ArchiveExtractResult, String> {
+    tokio::task::spawn_blocking(move || {
+        fs_engine::extract_archive(&archive_path, dest_dir.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn open_in_terminal(dir_path: String) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || fs_engine::open_in_terminal(&dir_path))
+        .await
+        .map_err(|e| e.to_string())
 }

@@ -156,6 +156,9 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
   const [textLoading, setTextLoading] = useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [archiveEntries, setArchiveEntries] = useState<{ entries: string[]; totalCount: number } | null>(null);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const [extractStatus, setExtractStatus] = useState<string | null>(null);
   const [sheetPreview, setSheetPreview] = useState<{ sheetName: string; rows: string[][] } | null>(null);
   const [sheetLoading, setSheetLoading] = useState(false);
   const [folderItems, setFolderItems] = useState<FsItem[] | null>(null);
@@ -375,13 +378,36 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
       setPdfLoading(false);
     }
 
+    if (isArchive) {
+      setArchiveLoading(true);
+      setArchiveEntries(null);
+      setExtractStatus(null);
+      mediaService
+        .listArchiveContents(item.fullPath)
+        .then(res => {
+          if (!active) return;
+          setArchiveEntries(res.ok ? { entries: res.entries, totalCount: res.totalCount } : null);
+          setArchiveLoading(false);
+        })
+        .catch(() => {
+          if (active) {
+            setArchiveEntries(null);
+            setArchiveLoading(false);
+          }
+        });
+    } else {
+      setArchiveEntries(null);
+      setArchiveLoading(false);
+      setExtractStatus(null);
+    }
+
     return () => {
       active = false;
       if (createdPdfUrl) {
         URL.revokeObjectURL(createdPdfUrl);
       }
     };
-  }, [item?.fullPath, isRaw, isVideo, isCodeOrText, isCsv, isSpreadsheet, isPdf, isWordDoc, isFallbackReadable, item?.isDir]);
+  }, [item?.fullPath, isRaw, isVideo, isCodeOrText, isCsv, isSpreadsheet, isPdf, isWordDoc, isArchive, isFallbackReadable, item?.isDir]);
 
   // Reset audio & video state on item change
   useEffect(() => {
@@ -984,13 +1010,42 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
             <span className="text-[10px] text-gray-400 font-mono mt-1">{formatBytes(item.size)}</span>
           </div>
         ) : isArchive ? (
-          <div className="w-full p-4 bg-[#0d101a] flex flex-col items-center justify-center text-center">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center mb-2">
-              <Archive className="w-6 h-6 text-amber-400" />
+          <div className="w-full h-56 bg-[#0d101a] flex flex-col overflow-hidden">
+            <div className="px-3 py-1.5 bg-white/5 border-b border-white/10 flex items-center justify-between text-[10px] text-neutral-300">
+              <span className="flex items-center gap-1.5 text-amber-400 font-semibold">
+                <Archive className="w-3.5 h-3.5" />
+                <span>
+                  {archiveEntries ? `${archiveEntries.totalCount} items in archive` : `${item.ext.toUpperCase()} Archive`}
+                </span>
+              </span>
+              <button
+                onClick={async e => {
+                  e.stopPropagation();
+                  setExtractStatus('Extracting...');
+                  const res = await mediaService.extractArchive(item.fullPath);
+                  setExtractStatus(res.ok ? 'Extracted!' : res.error || 'Failed');
+                }}
+                className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/30 text-[10px] font-semibold transition-colors"
+              >
+                {extractStatus || 'Extract Here'}
+              </button>
             </div>
-            <span className="text-xs font-bold text-white truncate max-w-[240px]">{item.name}</span>
-            <span className="text-[10px] text-amber-300 font-mono uppercase mt-0.5">{item.ext} Compressed Archive</span>
-            <span className="text-[10px] text-gray-400 font-mono mt-1">{formatBytes(item.size)}</span>
+            <div className="p-2.5 overflow-y-auto flex-1 font-mono text-[10.5px] text-neutral-300 space-y-1">
+              {archiveLoading ? (
+                <div className="flex items-center justify-center h-full text-gray-500 text-xs">Reading archive...</div>
+              ) : archiveEntries && archiveEntries.entries.length > 0 ? (
+                archiveEntries.entries.slice(0, 30).map((entry, idx) => (
+                  <div key={idx} className="truncate text-neutral-300 hover:text-white" title={entry}>
+                    {entry}
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full text-gray-400 text-xs">
+                  <span>{item.name}</span>
+                  <span className="text-[10px] text-gray-500 mt-1">{formatBytes(item.size)}</span>
+                </div>
+              )}
+            </div>
           </div>
         ) : item.isDir ? (
           /* Folder Telemetry Summary + Format Size Contribution (No inside-folder list) */

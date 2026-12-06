@@ -91,6 +91,30 @@ export const mediaService = {
     return api.readDocPreview(filePath);
   },
 
+  async deepSearchDir(dirPath: string, query: string, maxResults = 200): Promise<FsItem[]> {
+    const api = getApi() as any;
+    if (!api?.deepSearchDir) return [];
+    return api.deepSearchDir(dirPath, query, maxResults);
+  },
+
+  async listArchiveContents(archivePath: string): Promise<{ ok: boolean; entries: string[]; totalCount: number; error?: string }> {
+    const api = getApi() as any;
+    if (!api?.listArchiveContents) return { ok: false, entries: [], totalCount: 0, error: 'API unavailable' };
+    return api.listArchiveContents(archivePath);
+  },
+
+  async extractArchive(archivePath: string, destDir?: string): Promise<{ ok: boolean; destDir?: string; error?: string }> {
+    const api = getApi() as any;
+    if (!api?.extractArchive) return { ok: false, error: 'API unavailable' };
+    return api.extractArchive(archivePath, destDir);
+  },
+
+  async openInTerminal(dirPath: string): Promise<boolean> {
+    const api = getApi() as any;
+    if (!api?.openInTerminal) return false;
+    return api.openInTerminal(dirPath);
+  },
+
   async selectFolder(): Promise<string | null> {
     const api = getApi();
     if (!api?.selectFolder) return null;

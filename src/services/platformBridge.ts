@@ -33,6 +33,10 @@ export interface ExtendedPlatformAPI extends MediaViewerAPI {
   requestThumbnailsBatch?: (paths: string[]) => Promise<void>;
   onThumbReady?: (cb: (payload: { filePath: string; thumbPath: string }) => void) => () => void;
   readDocPreview?: (filePath: string) => Promise<{ ok: boolean; content?: string; lineCount?: number; isTruncated?: boolean; totalBytes?: number; error?: string }>;
+  deepSearchDir?: (dirPath: string, query: string, maxResults?: number) => Promise<FsItem[]>;
+  listArchiveContents?: (archivePath: string) => Promise<{ ok: boolean; entries: string[]; totalCount: number; error?: string }>;
+  extractArchive?: (archivePath: string, destDir?: string) => Promise<{ ok: boolean; destDir?: string; error?: string }>;
+  openInTerminal?: (dirPath: string) => Promise<boolean>;
 }
 
 let cachedTauriApi: ExtendedPlatformAPI | null = null;
@@ -105,6 +109,11 @@ export async function createTauriPlatformApi(): Promise<ExtendedPlatformAPI> {
     readImageBase64: (filePath: string) => invoke('read_image_base64', { filePath }),
     readTextFile: (filePath: string, maxBytes?: number) => invoke('read_text_file', { filePath, maxBytes }),
     readDocPreview: (filePath: string) => invoke('read_doc_preview', { filePath }),
+    deepSearchDir: (dirPath: string, query: string, maxResults?: number) =>
+      invoke('deep_search_dir', { dirPath, query, maxResults }),
+    listArchiveContents: (archivePath: string) => invoke('list_archive_contents', { archivePath }),
+    extractArchive: (archivePath: string, destDir?: string) => invoke('extract_archive', { archivePath, destDir }),
+    openInTerminal: (dirPath: string) => invoke('open_in_terminal', { dirPath }),
     selectFolder: () => invoke('select_folder'),
     saveSnapshot: (dataUrl: string, defaultName: string) => invoke('save_snapshot', { dataUrl, defaultName }),
     openInExplorer: (filePath: string) => invoke('open_in_explorer', { filePath }),

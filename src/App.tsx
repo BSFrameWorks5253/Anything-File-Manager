@@ -98,6 +98,13 @@ export function MainFileManagerApp() {
   const [preflightTarget, setPreflightTarget] = useState<{ folderPath: string; folderName: string; clipCount?: number; duration?: number } | null>(null);
   const [isJumpPaletteOpen, setIsJumpPaletteOpen] = useState(false);
   const [isBatchRenameOpen, setIsBatchRenameOpen] = useState(false);
+  const [deepSearchResults, setDeepSearchResults] = useState<FsItem[] | null>(null);
+  const [isDeepSearching, setIsDeepSearching] = useState(false);
+
+  useEffect(() => {
+    setDeepSearchResults(null);
+    setIsDeepSearching(false);
+  }, [currentPath, search]);
   const [smartFilter, setSmartFilter] = useState<string | null>(null);
 
   // TotalFinder / ForkLift Dual-Pane Mode State
@@ -1478,13 +1485,29 @@ export function MainFileManagerApp() {
             <div className="flex items-center justify-center h-full text-gray-500 text-sm">
               <RefreshCw className="w-5 h-5 animate-spin mr-2" /> Loading assets...
             </div>
-          ) : filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-gray-500 gap-2">
+          ) : filteredItems.length === 0 && !deepSearchResults ? (
+            <div className="flex flex-col items-center justify-center h-full text-gray-500 gap-3">
               <p className="text-sm">
                 {selectedTagColor
                   ? 'No files or folders tagged with this color'
+                  : search.trim()
+                  ? `No matches for "${search.trim()}" in this folder`
                   : 'No media files in this folder'}
               </p>
+              {search.trim() && currentPath && (
+                <button
+                  disabled={isDeepSearching}
+                  onClick={async () => {
+                    setIsDeepSearching(true);
+                    const found = await mediaService.deepSearchDir(currentPath, search.trim(), 200);
+                    setDeepSearchResults(found);
+                    setIsDeepSearching(false);
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-[var(--mac-accent)]/15 hover:bg-[var(--mac-accent)]/25 text-[var(--mac-accent)] border border-[var(--mac-accent)]/35 text-xs font-semibold transition-colors"
+                >
+                  {isDeepSearching ? 'Scanning subfolders...' : 'Scan Subfolders Deeply'}
+                </button>
+              )}
               {selectedTagColor && (
                 <button
                   onClick={() => setSelectedTagColor(null)}
@@ -1496,8 +1519,21 @@ export function MainFileManagerApp() {
             </div>
           ) : viewMode === 'grid' ? (
             <div className="flex-1 overflow-auto p-4">
+              {deepSearchResults && (
+                <div className="mb-3 px-3 py-1.5 rounded-xl bg-[var(--mac-accent)]/10 border border-[var(--mac-accent)]/25 flex items-center justify-between text-xs">
+                  <span className="text-[var(--mac-text-primary)] font-medium">
+                    Deep Search: {deepSearchResults.length} matches across subfolders
+                  </span>
+                  <button
+                    onClick={() => setDeepSearchResults(null)}
+                    className="text-[var(--mac-accent)] hover:underline font-semibold"
+                  >
+                    Clear Deep Search
+                  </button>
+                </div>
+              )}
               <ExplorerGrid
-                items={filteredItems}
+                items={deepSearchResults ?? filteredItems}
                 selectedPath={selectedPath}
                 selectedPaths={selectedPaths}
                 cutPaths={cutPaths}

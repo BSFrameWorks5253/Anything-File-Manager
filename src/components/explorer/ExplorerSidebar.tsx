@@ -267,7 +267,7 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       {/* ── Section 5: Chroma Labels (Compact Swatch Bar) ── */}
       <div className="mt-auto pt-2 border-t border-[var(--mac-border-subtle)]">
         <div className="px-1 pb-2 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center justify-between">
-          <span>Chroma Labels</span>
+          <span>Labels</span>
           {selectedTagColor && (
             <button
               onClick={() => onSelectTagColor?.(null)}

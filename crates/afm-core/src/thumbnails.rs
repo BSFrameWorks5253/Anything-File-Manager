@@ -224,8 +224,12 @@ fn extract_windows_shell_icon(file_path: &str, ext: &str) -> Option<image::Dynam
         CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
         BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
     };
-    use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
-    use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+    use windows::Win32::UI::Shell::{
+        SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_ICONLOCATION, SHGFI_LARGEICON,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        DestroyIcon, GetIconInfo, PrivateExtractIconsW, HICON, ICONINFO,
+    };
 
     let target_path = if ext == "url" {
         resolve_url_icon_path(file_path).unwrap_or_else(|| file_path.to_string())
@@ -234,7 +238,11 @@ fn extract_windows_shell_icon(file_path: &str, ext: &str) -> Option<image::Dynam
     };
 
     if ext == "ico" || target_path.to_lowercase().ends_with(".ico") {
-        if let Ok(img) = ImageReader::open(&target_path).and_then(|r| r.with_guessed_format()).map_err(|_| ()).and_then(|r| r.decode().map_err(|_| ())) {
+        if let Ok(img) = ImageReader::open(&target_path)
+            .and_then(|r| r.with_guessed_format())
+            .map_err(|_| ())
+            .and_then(|r| r.decode().map_err(|_| ()))
+        {
             return Some(img);
         }
     }
@@ -244,21 +252,76 @@ fn extract_windows_shell_icon(file_path: &str, ext: &str) -> Option<image::Dynam
         .chain(std::iter::once(0))
         .collect();
 
-    let mut sfi = SHFILEINFOW::default();
-    let res = unsafe {
-        SHGetFileInfoW(
-            PCWSTR(wide.as_ptr()),
-            windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL,
-            Some(&mut sfi),
-            std::mem::size_of::<SHFILEINFOW>() as u32,
-            SHGFI_ICON | SHGFI_LARGEICON,
+    let to_fixed_260 = |src: &[u16]| -> [u16; 260] {
+        let mut buf = [0u16; 260];
+        let n = src.len().min(259);
+        buf[..n].copy_from_slice(&src[..n]);
+        buf
+    };
+
+    // Try high-res 128x128 icon extraction first via PrivateExtractIconsW
+    let mut hicon = HICON::default();
+    let mut icon_id = 0u32;
+    let wide_260 = to_fixed_260(&wide);
+    let extracted = unsafe {
+        PrivateExtractIconsW(
+            &wide_260,
+            0,
+            128,
+            128,
+            Some(std::slice::from_mut(&mut hicon)),
+            Some(&mut icon_id as *mut u32),
+            0,
         )
     };
-    if res == 0 || sfi.hIcon.is_invalid() {
-        return None;
+
+    if extracted == 0 || hicon.is_invalid() {
+        // Resolve icon location for .lnk / .url via SHGetFileInfoW
+        let mut loc_sfi = SHFILEINFOW::default();
+        let loc_ok = unsafe {
+            SHGetFileInfoW(
+                PCWSTR(wide.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL,
+                Some(&mut loc_sfi),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICONLOCATION,
+            )
+        };
+        if loc_ok != 0 {
+            let loc_len = loc_sfi.szDisplayName.iter().position(|&c| c == 0).unwrap_or(0);
+            if loc_len > 0 {
+                let loc_260 = to_fixed_260(&loc_sfi.szDisplayName[..loc_len]);
+                let _ = unsafe {
+                    PrivateExtractIconsW(
+                        &loc_260,
+                        loc_sfi.iIcon.max(0),
+                        128,
+                        128,
+                        Some(std::slice::from_mut(&mut hicon)),
+                        Some(&mut icon_id as *mut u32),
+                        0,
+                    )
+                };
+            }
+        }
     }
 
-    let hicon = sfi.hIcon;
+    if hicon.is_invalid() {
+        let mut sfi = SHFILEINFOW::default();
+        let res = unsafe {
+            SHGetFileInfoW(
+                PCWSTR(wide.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL,
+                Some(&mut sfi),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICON | SHGFI_LARGEICON,
+            )
+        };
+        if res == 0 || sfi.hIcon.is_invalid() {
+            return None;
+        }
+        hicon = sfi.hIcon;
+    }
     let mut icon_info = ICONINFO::default();
     if unsafe { GetIconInfo(hicon, &mut icon_info) }.is_err() {
         unsafe { let _ = DestroyIcon(hicon); };

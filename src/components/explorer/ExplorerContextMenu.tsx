@@ -16,11 +16,13 @@ import {
   FolderPlus,
   EyeOff,
   CopyPlus,
-  Check
+  Check,
+  Archive,
+  Terminal
 } from 'lucide-react';
 import { FsItem } from '../../types';
-import { isVideoExtension } from '../../utils';
-import { oneTapService } from '../../services';
+import { isVideoExtension, isArchiveExtension } from '../../utils';
+import { mediaService, oneTapService } from '../../services';
 
 export interface ContextMenuState {
   x: number;
@@ -420,6 +422,35 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
               <span className="font-semibold">Properties</span>
             </div>
             <span className="text-[10px] opacity-60">Alt+Enter</span>
+          </button>
+
+          {!item.isDir && isArchiveExtension(item.ext) && (
+            <button
+              onClick={async () => {
+                onClose();
+                const res = await mediaService.extractArchive(item.fullPath);
+                if (res.ok) onRefresh?.();
+              }}
+              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white transition-colors group"
+            >
+              <div className="flex items-center gap-2">
+                <Archive className="w-3.5 h-3.5 text-amber-400 group-hover:text-white" />
+                <span>Extract Here</span>
+              </div>
+            </button>
+          )}
+
+          <button
+            onClick={() => {
+              mediaService.openInTerminal(item.fullPath);
+              onClose();
+            }}
+            className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white transition-colors group"
+          >
+            <div className="flex items-center gap-2">
+              <Terminal className="w-3.5 h-3.5 text-sky-400 group-hover:text-white" />
+              <span>Open in Terminal</span>
+            </div>
           </button>
 
           <button

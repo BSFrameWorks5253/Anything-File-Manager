@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { ChevronRight, HardDrive, Compass, Copy, Check, LayoutGrid, List, Columns, SquareCode } from 'lucide-react';
+import { ChevronRight, HardDrive, Copy, Check, LayoutGrid, List, Columns, SquareCode } from 'lucide-react';
 import { MacFolderIcon } from '../common/MacIcons';
 import { classifyFolder } from '../../utils/afmTaxonomy';
 import { mediaService } from '../../services';
@@ -235,7 +235,6 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
             className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[var(--mac-accent)]/12 hover:bg-[var(--mac-accent)]/20 text-[var(--mac-accent)] text-[11px] font-semibold transition-colors"
             title="Fuzzy Jump (Cmd+P or Ctrl+P)"
           >
-            <Compass className="w-3 h-3" />
             <span>Jump (⌘P)</span>
           </button>
         )}

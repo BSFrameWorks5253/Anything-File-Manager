@@ -351,21 +351,21 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
               const afm = classifyFolder(item.name, item.fullPath);
               if (afm.type === 'slot_item_a' || afm.type === 'slot_item_b') {
                 return (
-                  <span className="absolute -top-1 -right-1 bg-indigo-600/90 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded-full shadow border border-white/20 tracking-wider">
+                  <span className="absolute top-0.5 right-0.5 bg-indigo-600/90 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow border border-white/20 tracking-wider">
                     SLOT {afm.slotTokens?.slotNo || ''}
                   </span>
                 );
               }
               if (afm.type === 'date_session') {
                 return (
-                  <span className="absolute -top-1 -right-1 bg-purple-600/90 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded-full shadow border border-white/20 tracking-wider">
+                  <span className="absolute top-0.5 right-0.5 bg-purple-600/90 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow border border-white/20 tracking-wider">
                     SESSION
                   </span>
                 );
               }
               if (afm.type === 'master_safar') {
                 return (
-                  <span className="absolute -top-1 -right-1 bg-amber-600/90 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded-full shadow border border-white/20 tracking-wider">
+                  <span className="absolute top-0.5 right-0.5 bg-amber-600/90 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full shadow border border-white/20 tracking-wider">
                     SAFAR
                   </span>
                 );
