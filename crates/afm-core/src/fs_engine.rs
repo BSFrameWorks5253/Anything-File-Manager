@@ -891,7 +891,7 @@ pub fn duplicate_item(source_path: &str) -> CrudPathResult {
     }
 }
 
-fn dir_signature(dir_path: &str) -> Option<(i64, usize)> {
+fn dir_signature(dir_path: &str) -> Option<i64> {
     let meta = fs::metadata(dir_path).ok()?;
     let mtime = meta
         .modified()
@@ -899,11 +899,10 @@ fn dir_signature(dir_path: &str) -> Option<(i64, usize)> {
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
-    let count = fs::read_dir(dir_path).ok()?.count();
-    Some((mtime, count))
+    Some(mtime)
 }
 
-/// Watches a directory for additions/removals/renames and invokes `on_change` without blocking.
+/// Watches a directory for modifications using O(1) metadata stat without blocking.
 pub fn spawn_dir_watcher(
     dir_path: String,
     cancel: CancellationToken,
@@ -911,8 +910,8 @@ pub fn spawn_dir_watcher(
 ) {
     tokio::spawn(async move {
         let mut last_sig = dir_signature(&dir_path);
-        let mut ticker = tokio::time::interval(std::time::Duration::from_millis(1200));
-        ticker.tick().await; // consume immediate first tick
+        let mut ticker = tokio::time::interval(std::time::Duration::from_millis(2000));
+        ticker.tick().await;
         loop {
             tokio::select! {
                 _ = cancel.cancelled() => break,

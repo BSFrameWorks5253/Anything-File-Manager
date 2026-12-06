@@ -202,6 +202,134 @@ pub fn get_video_duration(file_path: &str) -> f64 {
     0.0
 }
 
+fn resolve_url_icon_path(file_path: &str) -> Option<String> {
+    let text = fs::read_to_string(file_path).ok()?;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("IconFile=").or_else(|| trimmed.strip_prefix("iconfile=")) {
+            let clean = rest.trim().trim_matches('"');
+            if !clean.is_empty() && Path::new(clean).exists() {
+                return Some(clean.to_string());
+            }
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn extract_windows_shell_icon(file_path: &str, ext: &str) -> Option<image::DynamicImage> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+    };
+    use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+    use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+
+    let target_path = if ext == "url" {
+        resolve_url_icon_path(file_path).unwrap_or_else(|| file_path.to_string())
+    } else {
+        file_path.to_string()
+    };
+
+    if ext == "ico" || target_path.to_lowercase().ends_with(".ico") {
+        if let Ok(img) = ImageReader::open(&target_path).and_then(|r| r.with_guessed_format()).map_err(|_| ()).and_then(|r| r.decode().map_err(|_| ())) {
+            return Some(img);
+        }
+    }
+
+    let wide: Vec<u16> = std::ffi::OsStr::new(&target_path)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+
+    let mut sfi = SHFILEINFOW::default();
+    let res = unsafe {
+        SHGetFileInfoW(
+            PCWSTR(wide.as_ptr()),
+            windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL,
+            Some(&mut sfi),
+            std::mem::size_of::<SHFILEINFOW>() as u32,
+            SHGFI_ICON | SHGFI_LARGEICON,
+        )
+    };
+    if res == 0 || sfi.hIcon.is_invalid() {
+        return None;
+    }
+
+    let hicon = sfi.hIcon;
+    let mut icon_info = ICONINFO::default();
+    if unsafe { GetIconInfo(hicon, &mut icon_info) }.is_err() {
+        unsafe { let _ = DestroyIcon(hicon); };
+        return None;
+    }
+
+    let hbm = if !icon_info.hbmColor.is_invalid() {
+        icon_info.hbmColor
+    } else {
+        icon_info.hbmMask
+    };
+
+    let mut bmp = BITMAP::default();
+    let got_obj = unsafe { GetObjectW(hbm, std::mem::size_of::<BITMAP>() as i32, Some(&mut bmp as *mut _ as *mut _)) };
+    let out = if got_obj > 0 && bmp.bmWidth > 0 && bmp.bmHeight > 0 {
+        let w = bmp.bmWidth as u32;
+        let h = bmp.bmHeight as u32;
+        let mut bi = BITMAPINFO::default();
+        bi.bmiHeader = BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: w as i32,
+            biHeight: -(h as i32), // top-down
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        };
+        let mut bgra = vec![0u8; (w * h * 4) as usize];
+        let hdc = unsafe { CreateCompatibleDC(None) };
+        let scan_lines = unsafe {
+            GetDIBits(
+                hdc,
+                hbm,
+                0,
+                h,
+                Some(bgra.as_mut_ptr() as *mut _),
+                &mut bi,
+                DIB_RGB_COLORS,
+            )
+        };
+        unsafe { let _ = DeleteDC(hdc); };
+        if scan_lines > 0 {
+            for px in bgra.chunks_exact_mut(4) {
+                px.swap(0, 2); // BGRA -> RGBA
+            }
+            image::RgbaImage::from_raw(w, h, bgra).map(image::DynamicImage::ImageRgba8)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    unsafe {
+        if !icon_info.hbmColor.is_invalid() {
+            let _ = DeleteObject(icon_info.hbmColor);
+        }
+        if !icon_info.hbmMask.is_invalid() {
+            let _ = DeleteObject(icon_info.hbmMask);
+        }
+        let _ = DestroyIcon(hicon);
+    }
+
+    out
+}
+
+#[cfg(not(windows))]
+fn extract_windows_shell_icon(_file_path: &str, _ext: &str) -> Option<image::DynamicImage> {
+    None
+}
+
 pub fn generate_image_thumbnail(db: &AfmDb, file_path: &str, max_dim: u32) -> Option<String> {
     let path = Path::new(file_path);
     let meta = fs::metadata(path).ok()?;
@@ -224,6 +352,27 @@ pub fn generate_image_thumbnail(db: &AfmDb, file_path: &str, max_dim: u32) -> Op
         .and_then(|e| e.to_str())
         .map(|s| s.to_lowercase())
         .unwrap_or_default();
+
+    if matches!(ext.as_str(), "exe" | "lnk" | "url" | "ico") {
+        if let Some(icon_img) = extract_windows_shell_icon(file_path, &ext) {
+            let thumb_path = thumbs_dir(db).join(format!("{}.webp", hash_path(file_path)));
+            if icon_img.save_with_format(&thumb_path, image::ImageFormat::WebP).is_ok() {
+                let thumb_str = thumb_path.to_string_lossy().into_owned();
+                let _ = db.upsert_thumbnail_cache(&ThumbnailCacheEntry {
+                    file_path: file_path.to_string(),
+                    mtime,
+                    file_size,
+                    thumb_path: thumb_str.clone(),
+                    duration_sec: None,
+                    width: Some(icon_img.width() as i64),
+                    height: Some(icon_img.height() as i64),
+                    last_used_at: now_millis(),
+                });
+                return Some(thumb_str);
+            }
+        }
+        return None;
+    }
 
     let img = if ext == "psd" || ext == "psb" {
         let bytes = fs::read(path).ok()?;

@@ -1257,6 +1257,18 @@ export function MainFileManagerApp() {
         clipboardOp={clipboard?.operation || null}
       />
 
+      {/* Path Bar at Top */}
+      {currentPath && (
+        <ExplorerPathBar
+          currentPath={currentPath}
+          onNavigate={navigate}
+          onOpenJumpPalette={() => setIsJumpPaletteOpen(true)}
+          onRefresh={refresh}
+          viewMode={viewMode}
+          onSetViewMode={setViewMode}
+        />
+      )}
+
       {/* Main Spatial Workspace with Floating Islands */}
       <div className="flex flex-1 min-h-0 relative gap-2">
         {/* Left Spatial Navigation Rail */}
@@ -1578,16 +1590,6 @@ export function MainFileManagerApp() {
           />
         )}
       </div>
-
-      {/* macOS Finder Path Bar with Breadcrumb Navigation & Spring-Loaded Drops */}
-      {currentPath && (
-        <ExplorerPathBar
-          currentPath={currentPath}
-          onNavigate={navigate}
-          onOpenJumpPalette={() => setIsJumpPaletteOpen(true)}
-          onRefresh={refresh}
-        />
-      )}
 
       {/* Windows / macOS Explorer Right-Click Context Menu */}
       <ExplorerContextMenu

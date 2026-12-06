@@ -74,17 +74,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         className="w-full max-w-xl rounded-2xl mac-card border mac-border shadow-2xl flex flex-col overflow-hidden transition-colors"
         onClick={e => e.stopPropagation()}
       >
-        {/* macOS Preferences Titlebar */}
+        {/* Preferences Titlebar */}
         <div className="flex items-center justify-between px-4 py-3 border-b mac-border mac-header">
           <div className="flex items-center gap-2">
-            <div
-              className="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e] cursor-pointer hover:opacity-80"
-              onClick={onClose}
-              title="Close (Esc)"
-            />
-            <div className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123]" />
-            <div className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29]" />
-            <span className="text-xs font-semibold mac-text-primary ml-2">Preferences</span>
+            <span className="text-xs font-semibold mac-text-primary">Preferences</span>
           </div>
 
           {/* Segmented Tab Controls */}

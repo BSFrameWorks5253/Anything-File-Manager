@@ -75,7 +75,12 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
   const [containerWidth, setContainerWidth] = useState<number>(1024);
   const [dragBox, setDragBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
+  const requestedPathsRef = useRef<Set<string>>(new Set());
   const isDragging = useRef(false);
+
+  useEffect(() => {
+    requestedPathsRef.current.clear();
+  }, [items]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -155,6 +160,10 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
   };
 
   const virtualRows = rowVirtualizer.getVirtualItems();
+  const visibleRangeKey =
+    virtualRows.length > 0
+      ? `${virtualRows[0].index}-${virtualRows[virtualRows.length - 1].index}`
+      : '';
 
   useEffect(() => {
     const unsub = mediaService.onThumbReady(({ filePath, thumbPath }) => {
@@ -165,7 +174,7 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
   }, []);
 
   useEffect(() => {
-    if (virtualRows.length === 0) return;
+    if (!visibleRangeKey || virtualRows.length === 0) return;
     const timer = setTimeout(() => {
       const visiblePaths: string[] = [];
       for (const vr of virtualRows) {
@@ -173,7 +182,17 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
         const slice = items.slice(startIdx, startIdx + columnsCount);
         for (const it of slice) {
           const ext = it.ext.toLowerCase();
-          if (!it.isDir && (isPhotoExtension(ext) || isRawExtension(ext) || ext === 'psd' || ext === 'psb') && !thumbMap[it.fullPath]) {
+          const needsThumb =
+            isPhotoExtension(ext) ||
+            isRawExtension(ext) ||
+            ext === 'psd' ||
+            ext === 'psb' ||
+            ext === 'exe' ||
+            ext === 'lnk' ||
+            ext === 'url' ||
+            ext === 'ico';
+          if (!it.isDir && needsThumb && !requestedPathsRef.current.has(it.fullPath)) {
+            requestedPathsRef.current.add(it.fullPath);
             visiblePaths.push(it.fullPath);
           }
         }
@@ -181,9 +200,10 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
       if (visiblePaths.length > 0) {
         mediaService.requestThumbnailsBatch(visiblePaths).catch(() => {});
       }
-    }, 60);
+    }, 80);
     return () => clearTimeout(timer);
-  }, [virtualRows, columnsCount, items, thumbMap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleRangeKey, columnsCount, items]);
 
   return (
     <div

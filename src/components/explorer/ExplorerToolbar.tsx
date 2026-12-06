@@ -313,35 +313,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         )}
       </div>
 
-      {/* ── Right: View Morph, Dual-Pane, Studio Tools, Search & Inspector ── */}
+      {/* ── Right: Studio Tools, Search & Inspector ── */}
       <div className="flex items-center gap-1.5 flex-shrink-0">
-        {/* Morphing View Switcher */}
-        <div className="inline-flex items-center bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] p-0.5 rounded-xl">
-          {[
-            { id: 'grid' as ViewMode, icon: LayoutGrid, title: 'Grid (Ctrl+1)' },
-            { id: 'table' as ViewMode, icon: List, title: 'Table (Ctrl+2)' },
-            { id: 'columns' as ViewMode, icon: Columns, title: 'Columns (Ctrl+3)' },
-            { id: 'gallery' as ViewMode, icon: SquareCode, title: 'Gallery (Ctrl+4)' }
-          ].map(v => {
-            const Icon = v.icon;
-            const active = viewMode === v.id;
-            return (
-              <button
-                key={v.id}
-                onClick={() => onSetViewMode(v.id)}
-                className={`p-1.5 rounded-lg flex items-center justify-center transition-all ${
-                  active
-                    ? 'bg-[var(--mac-accent)] text-white shadow-sm'
-                    : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
-                }`}
-                title={v.title}
-              >
-                <Icon className="w-3.5 h-3.5" />
-              </button>
-            );
-          })}
-        </div>
-
         {/* Sort Pill */}
         <div className="hidden sm:flex items-center bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] rounded-xl px-2 h-8 gap-1 text-xs text-[var(--mac-text-secondary)]">
           <ArrowUpDown className="w-3 h-3 text-[var(--mac-text-muted)]" />

@@ -196,7 +196,13 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
       onContextMenu={e => onContextMenu?.(e, null)}
       className="w-full h-full overflow-auto select-none mac-content transition-colors duration-200"
     >
-      <table className="w-full text-sm border-collapse table-fixed">
+      <table
+        style={{
+          width: `${colWidths.name + colWidths.date + colWidths.size + colWidths.kind}px`,
+          minWidth: '100%'
+        }}
+        className="text-sm border-collapse table-fixed"
+      >
         <thead className="sticky top-0 z-10 backdrop-blur-md">
           <tr className="text-xs text-[var(--mac-text-muted)] border-b border-[var(--mac-border)] mac-header select-none">
             {/* 1. Name Column */}

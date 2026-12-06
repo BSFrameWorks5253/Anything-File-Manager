@@ -497,7 +497,7 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
               </span>
             )}
           </div>
-        ) : (item.ext === 'exe' || item.ext === 'lnk') && thumb && !thumb.startsWith('data:image/svg') ? (
+        ) : (item.ext === 'exe' || item.ext === 'lnk' || item.ext === 'url' || item.ext === 'ico') && thumb && !thumb.startsWith('data:image/svg') ? (
           /* Sharp Native Application / Shortcut Icon */
           <div className="w-full h-full flex items-center justify-center p-2 relative">
             <img
@@ -505,7 +505,7 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
               alt={item.name}
               className="w-12 h-12 sm:w-14 sm:h-14 object-contain filter drop-shadow-md group-hover:scale-105 transition-transform duration-200"
             />
-            {item.ext === 'lnk' && (
+            {(item.ext === 'lnk' || item.ext === 'url') && (
               <span className="absolute bottom-2 right-3 bg-white dark:bg-neutral-800 text-sky-500 rounded p-0.5 shadow border border-black/10">
                 <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                   <path d="M7 17L17 7M17 7H7M17 7V17" />

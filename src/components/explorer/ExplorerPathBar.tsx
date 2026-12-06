@@ -1,21 +1,26 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { ChevronRight, HardDrive, Folder, Compass, Copy, Check } from 'lucide-react';
+import { ChevronRight, HardDrive, Compass, Copy, Check, LayoutGrid, List, Columns, SquareCode } from 'lucide-react';
 import { MacFolderIcon } from '../common/MacIcons';
 import { classifyFolder } from '../../utils/afmTaxonomy';
 import { mediaService } from '../../services';
+import { ViewMode } from '../../types';
 
 interface ExplorerPathBarProps {
   currentPath: string;
   onNavigate: (path: string) => void;
   onOpenJumpPalette?: () => void;
   onRefresh?: () => void;
+  viewMode?: ViewMode;
+  onSetViewMode?: (mode: ViewMode) => void;
 }
 
 export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
   currentPath,
   onNavigate,
   onOpenJumpPalette,
-  onRefresh
+  onRefresh,
+  viewMode = 'grid',
+  onSetViewMode
 }) => {
   const [copied, setCopied] = useState(false);
   const [springHoverPath, setSpringHoverPath] = useState<string | null>(null);
@@ -176,8 +181,36 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
         })}
       </div>
 
-      {/* Right Controls: Copy Path + Quick Jump Button */}
+      {/* Right Controls: View Switcher + Copy Path + Quick Jump Button */}
       <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
+        {onSetViewMode && (
+          <div className="inline-flex items-center bg-black/[0.04] dark:bg-white/[0.04] border border-[var(--mac-border-subtle)] p-0.5 rounded-lg mr-1">
+            {[
+              { id: 'grid' as ViewMode, icon: LayoutGrid, title: 'Grid (Ctrl+1)' },
+              { id: 'table' as ViewMode, icon: List, title: 'Table (Ctrl+2)' },
+              { id: 'columns' as ViewMode, icon: Columns, title: 'Columns (Ctrl+3)' },
+              { id: 'gallery' as ViewMode, icon: SquareCode, title: 'Gallery (Ctrl+4)' }
+            ].map(v => {
+              const Icon = v.icon;
+              const active = viewMode === v.id;
+              return (
+                <button
+                  key={v.id}
+                  onClick={() => onSetViewMode(v.id)}
+                  className={`p-1 rounded-md flex items-center justify-center transition-all ${
+                    active
+                      ? 'bg-[var(--mac-accent)] text-white shadow-sm'
+                      : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)]'
+                  }`}
+                  title={v.title}
+                >
+                  <Icon className="w-3 h-3" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <button
           onClick={handleCopyPath}
           className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"

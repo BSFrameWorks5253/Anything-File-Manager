@@ -249,9 +249,9 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         d.usedPercent > 90
-                          ? 'bg-rose-500'
+                          ? 'bg-gradient-to-r from-orange-500 via-red-500 to-rose-600'
                           : d.usedPercent > 75
-                          ? 'bg-amber-400'
+                          ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-red-500'
                           : 'bg-[var(--mac-accent)]'
                       }`}
                       style={{ width: `${d.usedPercent}%` }}
