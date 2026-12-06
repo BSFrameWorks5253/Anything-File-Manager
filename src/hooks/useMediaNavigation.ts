@@ -52,7 +52,13 @@ export function useMediaNavigation() {
   }, []);
 
   const navigate = useCallback(async (dirPath: string) => {
-    if (!dirPath) return;
+    if (!dirPath) {
+      ++navSeqRef.current;
+      setItems([]);
+      setCurrentPath('');
+      setLoading(false);
+      return;
+    }
     setHistory(prev => {
       const next = [...prev.slice(0, historyIdx + 1), dirPath];
       setHistoryIdx(next.length - 1);
