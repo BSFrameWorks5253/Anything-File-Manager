@@ -162,6 +162,22 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
       style={{ width: `${width}px` }}
       className="flex-shrink-0 rounded-2xl afm-island-sidebar overflow-y-auto flex flex-col p-3 gap-4 select-none text-[var(--mac-text-primary)] transition-colors duration-200"
     >
+      {/* ── This PC Overview Button ── */}
+      <button
+        onClick={() => {
+          onSelectTagColor?.(null);
+          onSelectPath('');
+        }}
+        className={`relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+          !currentPath && !selectedTagColor
+            ? 'bg-[var(--mac-accent)]/14 text-[var(--mac-text-primary)] border-[var(--mac-accent)]/35'
+            : 'border-[var(--mac-border-subtle)] bg-black/[0.03] dark:bg-white/[0.03] text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)]'
+        }`}
+      >
+        <Monitor className="w-4 h-4 text-[var(--mac-accent)]" />
+        <span>This PC</span>
+      </button>
+
       {/* ── Section 2: Pinned Spaces (Quick Access) ── */}
       <div>
         <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">

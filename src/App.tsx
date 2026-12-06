@@ -1370,14 +1370,14 @@ export function MainFileManagerApp() {
           {!currentPath ? (
             <div className="flex-1 overflow-y-auto p-8 flex flex-col items-center justify-center">
               <div className="w-full max-w-3xl space-y-8">
-                {/* Studio Launchpad Header */}
+                {/* This PC Header */}
                 <div className="text-center space-y-2">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--mac-accent)]/12 border border-[var(--mac-accent)]/30 text-[var(--mac-accent)] text-[11px] font-semibold tracking-wide">
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--mac-accent)] animate-pulse" />
-                    SPATIAL MEDIA STUDIO
+                    THIS PC
                   </div>
                   <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--mac-text-primary)]">
-                    Anything File Manager
+                    This PC — Devices &amp; Drives
                   </h1>
                   <p className="text-xs sm:text-sm text-[var(--mac-text-secondary)] max-w-md mx-auto">
                     Select a storage volume or pinned space below, or press <span className="font-mono px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[var(--mac-text-primary)]">Ctrl+P</span> to jump anywhere.

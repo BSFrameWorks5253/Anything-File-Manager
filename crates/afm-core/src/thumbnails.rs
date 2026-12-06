@@ -404,17 +404,23 @@ pub fn generate_image_thumbnail(db: &AfmDb, file_path: &str, max_dim: u32) -> Op
         .unwrap_or(0);
     let file_size = meta.len() as i64;
 
-    if let Ok(Some(cached)) = db.get_thumbnail_cache(file_path) {
-        if cached.mtime == mtime && cached.file_size == file_size && Path::new(&cached.thumb_path).exists() {
-            return Some(cached.thumb_path);
-        }
-    }
-
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
         .map(|s| s.to_lowercase())
         .unwrap_or_default();
+    let is_icon_file = matches!(ext.as_str(), "exe" | "lnk" | "url" | "ico");
+
+    if let Ok(Some(cached)) = db.get_thumbnail_cache(file_path) {
+        let icon_needs_hd = is_icon_file && cached.width.unwrap_or(0) <= 48;
+        if !icon_needs_hd
+            && cached.mtime == mtime
+            && cached.file_size == file_size
+            && Path::new(&cached.thumb_path).exists()
+        {
+            return Some(cached.thumb_path);
+        }
+    }
 
     if matches!(ext.as_str(), "exe" | "lnk" | "url" | "ico") {
         if let Some(icon_img) = extract_windows_shell_icon(file_path, &ext) {

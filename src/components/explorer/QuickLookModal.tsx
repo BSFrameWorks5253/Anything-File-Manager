@@ -235,83 +235,43 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
         }`}
         onClick={e => e.stopPropagation()}
       >
-        {/* ── macOS Finder Style Top Titlebar ── */}
+        {/* ── Top Titlebar ── */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-[#181b2a] flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <div
-              className="w-3 h-3 rounded-full bg-[#ff5f56] hover:opacity-80 cursor-pointer"
-              onClick={onClose}
-              title="Close (Esc or Space)"
-            />
-            <div
-              className="w-3 h-3 rounded-full bg-[#ffbd2e] hover:opacity-80 cursor-pointer"
-              onClick={() => setIsExpanded(p => !p)}
-              title="Toggle Size"
-            />
-            <div
-              className="w-3 h-3 rounded-full bg-[#27c93f] hover:opacity-80 cursor-pointer"
-              onClick={() => {
-                onClose();
-                mediaService.openSeparatePlayer(currentItem.fullPath);
-              }}
-              title="Open in Separate Window"
-            />
-            <span className="text-xs font-semibold text-gray-200 ml-2 truncate max-w-sm" title={currentItem.name}>
+            <span className="text-xs font-semibold text-gray-200 truncate max-w-sm" title={currentItem.name}>
               {currentItem.name}
-            </span>
-            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex-shrink-0">
-              Quick Look
             </span>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
-            {/* Prev / Next items */}
-            {navList.length > 1 && (
-              <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5">
-                <button
-                  onClick={goPrev}
-                  className="p-1 rounded hover:bg-white/10 text-gray-300 hover:text-white transition-colors"
-                  title="Previous Item (Left/Up Arrow)"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-[10px] text-gray-400 font-mono px-1">
-                  {currentIndex + 1} / {navList.length}
-                </span>
-                <button
-                  onClick={goNext}
-                  className="p-1 rounded hover:bg-white/10 text-gray-300 hover:text-white transition-colors"
-                  title="Next Item (Right/Down Arrow)"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+            {/* Expand / Minimize modal size (only for document, video, and photo files) */}
+            {(isVid || isPhoto || isRaw || isPdf || isCodeOrText || isCsv || isPsd || isPremiere) && (
+              <button
+                onClick={() => setIsExpanded(p => !p)}
+                className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white"
+                title={isExpanded ? 'Restore Size' : 'Expand Preview'}
+              >
+                {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
             )}
 
-            {/* Expand / Minimize modal size */}
-            <button
-              onClick={() => setIsExpanded(p => !p)}
-              className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white"
-              title={isExpanded ? 'Restore Size' : 'Expand Preview'}
-            >
-              {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
-
-            {/* Open in Viewer / Native App */}
-            <button
-              onClick={() => {
-                onClose();
-                if (isVid || isPhoto || isRaw) {
-                  mediaService.openSeparatePlayer(currentItem.fullPath);
-                } else {
-                  mediaService.openExternal(currentItem.fullPath);
-                }
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--mac-accent)] hover:opacity-90 text-white rounded-md text-xs font-medium shadow-sm transition-all"
-            >
-              <ExternalLink className="w-3 h-3" />
-              <span>{isVid || isPhoto || isRaw || isPsd || isPremiere ? 'Open in Player Window' : 'Open in App'}</span>
-            </button>
+            {/* Open in Viewer / Default Document Viewer */}
+            {(isVid || isPhoto || isRaw || isPdf || isCodeOrText || isCsv || isPsd || isPremiere) && (
+              <button
+                onClick={() => {
+                  onClose();
+                  if (isVid || isPhoto || isRaw) {
+                    mediaService.openSeparatePlayer(currentItem.fullPath);
+                  } else {
+                    mediaService.openExternal(currentItem.fullPath);
+                  }
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--mac-accent)] hover:opacity-90 text-white rounded-md text-xs font-medium shadow-sm transition-all"
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>{isVid || isPhoto || isRaw ? 'Open in Player Window' : 'Open in Default Viewer'}</span>
+              </button>
+            )}
 
             {/* Quick Premiere Pro Generator from Quick Look */}
             {(currentItem.isDir || isVid) && (
@@ -337,11 +297,23 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
 
             <button
               onClick={onClose}
-              className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white"
+              className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white ml-1"
+              title="Close (Esc or Space)"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
+        </div>
+
+        {/* ── Top File Metadata Strip ── */}
+        <div className="px-5 py-2 border-b border-white/10 bg-[#161826] flex items-center gap-4 text-xs text-gray-300 flex-shrink-0">
+          <span>
+            Size: <strong className="text-white font-mono">{formatBytes(currentItem.size)}</strong>
+          </span>
+          <span>
+            Modified: <strong className="text-white font-mono">{formatDate(currentItem.mtime)}</strong>
+          </span>
+          <span className="uppercase text-indigo-400 font-bold">{currentItem.ext}</span>
         </div>
 
         {/* ── Dynamic Universal Preview Body ── */}
@@ -388,22 +360,6 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
             /* 12. Generic Universal File Inspector */
             <GenericFileQuickLook item={currentItem} />
           )}
-        </div>
-
-        {/* ── Bottom Information Footer ── */}
-        <div className="px-5 py-2.5 border-t border-white/10 bg-[#161826] flex items-center justify-between text-xs text-gray-300 flex-shrink-0">
-          <div className="flex items-center gap-4">
-            <span>
-              Size: <strong className="text-white font-mono">{formatBytes(currentItem.size)}</strong>
-            </span>
-            <span>
-              Modified: <strong className="text-white font-mono">{formatDate(currentItem.mtime)}</strong>
-            </span>
-            <span className="uppercase text-indigo-400 font-bold">{currentItem.ext}</span>
-          </div>
-          <span className="text-[11px] text-gray-400">
-            <strong>Space</strong> close • <strong>Arrows / Tab</strong> navigate • <strong>K</strong> play/stop • <strong>Scroll</strong> zoom
-          </span>
         </div>
       </div>
     </div>
