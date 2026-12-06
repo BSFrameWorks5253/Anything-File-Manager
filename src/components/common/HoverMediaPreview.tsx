@@ -154,6 +154,8 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
   const [videoError, setVideoError] = useState(false);
   const [textContent, setTextContent] = useState<string | null>(null);
   const [textLoading, setTextLoading] = useState(false);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
   const [sheetPreview, setSheetPreview] = useState<{ sheetName: string; rows: string[][] } | null>(null);
   const [sheetLoading, setSheetLoading] = useState(false);
   const [folderItems, setFolderItems] = useState<FsItem[] | null>(null);
@@ -181,6 +183,7 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
   const isCsv = !item?.isDir && (ext === 'csv' || ext === 'tsv');
   const isSpreadsheet = !item?.isDir && ['xlsx', 'xls', 'ods'].includes(ext);
   const isPdf = !item?.isDir && ext === 'pdf';
+  const isWordDoc = !item?.isDir && ['doc', 'docx'].includes(ext);
   const isApp = !item?.isDir && ['exe', 'msi', 'lnk'].includes(ext);
   const isArchive = item ? !item.isDir && isArchiveExtension(ext) : false;
   const isFallbackReadable = Boolean(
@@ -194,6 +197,7 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
       !isCsv &&
       !isSpreadsheet &&
       !isPdf &&
+      !isWordDoc &&
       !isApp &&
       !isArchive &&
       item.size > 0 &&
@@ -228,7 +232,23 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
       setVideoThumb(null);
     }
 
-    if (isCodeOrText || isCsv || isFallbackReadable) {
+    if (isWordDoc) {
+      setTextLoading(true);
+      setTextContent(null);
+      mediaService
+        .readDocPreview(item.fullPath)
+        .then(res => {
+          if (!active) return;
+          setTextContent(res.ok && res.content ? res.content : null);
+          setTextLoading(false);
+        })
+        .catch(() => {
+          if (active) {
+            setTextContent(null);
+            setTextLoading(false);
+          }
+        });
+    } else if (isCodeOrText || isCsv || isFallbackReadable) {
       setTextLoading(true);
       setTextContent(null);
       setXmemlSeq(null);
@@ -330,10 +350,38 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
       setFolderLoading(false);
     }
 
+    let createdPdfUrl: string | null = null;
+    if (isPdf) {
+      setPdfLoading(true);
+      setPdfBlobUrl(null);
+      const url = mediaService.toLocalResourceUrl(item.fullPath);
+      fetch(url)
+        .then(r => r.blob())
+        .then(blob => {
+          if (!active) return;
+          const typedBlob = new Blob([blob], { type: 'application/pdf' });
+          createdPdfUrl = URL.createObjectURL(typedBlob);
+          setPdfBlobUrl(createdPdfUrl);
+          setPdfLoading(false);
+        })
+        .catch(() => {
+          if (active) {
+            setPdfBlobUrl(null);
+            setPdfLoading(false);
+          }
+        });
+    } else {
+      setPdfBlobUrl(null);
+      setPdfLoading(false);
+    }
+
     return () => {
       active = false;
+      if (createdPdfUrl) {
+        URL.revokeObjectURL(createdPdfUrl);
+      }
     };
-  }, [item?.fullPath, isRaw, isVideo, isCodeOrText, isCsv, isSpreadsheet, isFallbackReadable, item?.isDir]);
+  }, [item?.fullPath, isRaw, isVideo, isCodeOrText, isCsv, isSpreadsheet, isPdf, isWordDoc, isFallbackReadable, item?.isDir]);
 
   // Reset audio & video state on item change
   useEffect(() => {
@@ -401,10 +449,10 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
 
   const mediaUrl = mediaService.toLocalResourceUrl(item.fullPath);
 
-  const popoverWidth = xmemlSeq ? 430 : isPdf || isSpreadsheet || isCodeOrText || isCsv || item.isDir ? 350 : 330;
+  const popoverWidth = xmemlSeq ? 430 : isPdf || isSpreadsheet || isCodeOrText || isWordDoc || isCsv || item.isDir ? 350 : 330;
   const popoverHeight = xmemlSeq
     ? 440
-    : isVideo || isPhoto || isRaw || isCodeOrText || isCsv || isPdf || isSpreadsheet || item.isDir
+    : isVideo || isPhoto || isRaw || isCodeOrText || isWordDoc || isCsv || isPdf || isSpreadsheet || item.isDir
     ? 360
     : textContent
     ? 330
@@ -447,7 +495,7 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
     }
   };
 
-  const showTextContent = Boolean((isCodeOrText || (isFallbackReadable && textContent)) && !isCsv);
+  const showTextContent = Boolean((isCodeOrText || isWordDoc || (isFallbackReadable && textContent)) && !isCsv);
 
   return (
     <div
@@ -660,11 +708,15 @@ export const HoverMediaPreview: React.FC<HoverMediaPreviewProps> = ({
               </span>
               <span className="font-mono text-[9.5px] text-neutral-400">{formatBytes(item.size)}</span>
             </div>
-            <iframe
-              src={`${mediaUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-              title={item.name}
-              className="w-full flex-1 border-0 bg-white"
-            />
+            {pdfLoading ? (
+              <div className="flex-1 flex items-center justify-center text-xs text-neutral-400">Loading PDF preview...</div>
+            ) : (
+              <iframe
+                src={`${pdfBlobUrl || mediaUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+                title={item.name}
+                className="w-full flex-1 border-0 bg-white"
+              />
+            )}
           </div>
         ) : isSpreadsheet ? (
           /* Live Excel / ODS Spreadsheet Content Preview */

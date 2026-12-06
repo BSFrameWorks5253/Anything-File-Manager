@@ -207,6 +207,13 @@ pub async fn read_text_file(
 }
 
 #[tauri::command]
+pub async fn read_doc_preview(file_path: String) -> Result<ReadTextFileResult, String> {
+    tokio::task::spawn_blocking(move || fs_engine::read_doc_preview(&file_path))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn select_folder(app: AppHandle) -> Result<Option<String>, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog().file().pick_folder(move |folder| {

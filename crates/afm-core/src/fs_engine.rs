@@ -341,6 +341,165 @@ pub fn read_text_file(file_path: &str, max_bytes: Option<usize>) -> ReadTextFile
     }
 }
 
+fn extract_docx_text(bytes: &[u8]) -> Option<String> {
+    use flate2::read::DeflateDecoder;
+    use quick_xml::events::Event;
+    use quick_xml::Reader;
+    use std::io::Read;
+
+    // Scan ZIP local file headers (PK\x03\x04) for word/document.xml
+    let mut pos = 0usize;
+    let mut doc_xml: Option<String> = None;
+    while pos + 30 <= bytes.len() {
+        if &bytes[pos..pos + 4] != b"PK\x03\x04" {
+            pos += 1;
+            continue;
+        }
+        let method = u16::from_le_bytes([bytes[pos + 8], bytes[pos + 9]]);
+        let comp_size = u32::from_le_bytes([bytes[pos + 18], bytes[pos + 19], bytes[pos + 20], bytes[pos + 21]]) as usize;
+        let name_len = u16::from_le_bytes([bytes[pos + 26], bytes[pos + 27]]) as usize;
+        let extra_len = u16::from_le_bytes([bytes[pos + 28], bytes[pos + 29]]) as usize;
+        let name_start = pos + 30;
+        let data_start = name_start + name_len + extra_len;
+        if data_start > bytes.len() {
+            break;
+        }
+        let name = String::from_utf8_lossy(&bytes[name_start..name_start + name_len]);
+        if name == "word/document.xml" {
+            let data_end = if comp_size > 0 && data_start + comp_size <= bytes.len() {
+                data_start + comp_size
+            } else {
+                bytes.len()
+            };
+            let slice = &bytes[data_start..data_end];
+            if method == 0 {
+                doc_xml = Some(String::from_utf8_lossy(slice).into_owned());
+            } else if method == 8 {
+                let mut dec = DeflateDecoder::new(slice);
+                let mut out = String::new();
+                if dec.read_to_string(&mut out).is_ok() || !out.is_empty() {
+                    doc_xml = Some(out);
+                }
+            }
+            break;
+        }
+        pos = if comp_size > 0 {
+            data_start + comp_size
+        } else {
+            data_start
+        };
+    }
+
+    let xml = doc_xml?;
+    let mut reader = Reader::from_str(&xml);
+    let mut out = String::new();
+    let mut buf = Vec::new();
+    let mut in_text = false;
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(ref e)) => {
+                let name = e.name();
+                if name.as_ref() == b"w:t" {
+                    in_text = true;
+                }
+            }
+            Ok(Event::End(ref e)) => {
+                let name = e.name();
+                if name.as_ref() == b"w:t" {
+                    in_text = false;
+                } else if name.as_ref() == b"w:p" && !out.ends_with('\n') {
+                    out.push('\n');
+                }
+            }
+            Ok(Event::Text(e)) if in_text => {
+                out.push_str(&String::from_utf8_lossy(e.as_ref()));
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buf.clear();
+        if out.len() > 16384 {
+            break;
+        }
+    }
+    let trimmed = out.trim().to_string();
+    if trimmed.is_empty() { None } else { Some(trimmed) }
+}
+
+fn extract_legacy_doc_text(bytes: &[u8]) -> Option<String> {
+    let mut runs = Vec::new();
+    let mut current = String::new();
+    for &b in bytes.iter().take(256 * 1024) {
+        if (0x20..=0x7E).contains(&b) || b == b'\n' || b == b'\r' || b == b'\t' {
+            current.push(b as char);
+        } else {
+            if current.trim().len() >= 12 {
+                runs.push(current.trim().to_string());
+            }
+            current.clear();
+        }
+        if runs.len() >= 40 {
+            break;
+        }
+    }
+    if current.trim().len() >= 12 {
+        runs.push(current.trim().to_string());
+    }
+    if runs.is_empty() {
+        None
+    } else {
+        Some(runs.join("\n"))
+    }
+}
+
+pub fn read_doc_preview(file_path: &str) -> ReadTextFileResult {
+    let path = Path::new(file_path);
+    let Ok(bytes) = fs::read(path) else {
+        return ReadTextFileResult {
+            ok: false,
+            content: None,
+            line_count: None,
+            is_truncated: None,
+            total_bytes: None,
+            error: Some("Failed to read document".into()),
+        };
+    };
+    let total_bytes = bytes.len() as u64;
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_lowercase())
+        .unwrap_or_default();
+
+    let extracted = if ext == "docx" {
+        extract_docx_text(&bytes)
+    } else {
+        extract_legacy_doc_text(&bytes)
+    };
+
+    match extracted {
+        Some(content) => {
+            let line_count = content.lines().count();
+            ReadTextFileResult {
+                ok: true,
+                content: Some(content),
+                line_count: Some(line_count),
+                is_truncated: Some(false),
+                total_bytes: Some(total_bytes),
+                error: None,
+            }
+        }
+        None => ReadTextFileResult {
+            ok: false,
+            content: None,
+            line_count: None,
+            is_truncated: None,
+            total_bytes: Some(total_bytes),
+            error: Some("No readable text found in document".into()),
+        },
+    }
+}
+
 fn unique_child_path(parent: &Path, base_name: &str, is_dir: bool) -> PathBuf {
     let candidate = parent.join(base_name);
     if !candidate.exists() {

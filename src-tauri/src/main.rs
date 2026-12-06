@@ -46,6 +46,7 @@ fn main() {
             commands::get_quick_access,
             commands::read_image_base64,
             commands::read_text_file,
+            commands::read_doc_preview,
             commands::select_folder,
             commands::dialog_open_folder,
             commands::dialog_open_file,

@@ -85,6 +85,12 @@ export const mediaService = {
     return api.readTextFile(filePath, maxBytes);
   },
 
+  async readDocPreview(filePath: string): Promise<{ ok: boolean; content?: string; lineCount?: number; isTruncated?: boolean; totalBytes?: number; error?: string }> {
+    const api = getApi() as any;
+    if (!api?.readDocPreview) return { ok: false, error: 'API unavailable' };
+    return api.readDocPreview(filePath);
+  },
+
   async selectFolder(): Promise<string | null> {
     const api = getApi();
     if (!api?.selectFolder) return null;
