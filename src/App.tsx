@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Film, RefreshCw, X, Tag } from 'lucide-react';
+import { Film, RefreshCw, X, Tag, HardDrive, Folder } from 'lucide-react';
 import { FsItem, FilterCategory, ViewMode, SortField, SortOrder } from './types';
 import { isPhotoExtension, isVideoExtension, isRawExtension, isAudioExtension } from './utils';
 import { mediaService, thumbnailService } from './services';
@@ -1390,52 +1390,70 @@ export function MainFileManagerApp() {
                     <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--mac-text-muted)] mb-2.5 px-1">
                       Storage Volumes
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                      {drivesWithSpace.map(d => (
-                        <button
-                          key={d.drive}
-                          onClick={() => navigate(d.drive)}
-                          className="group text-left p-4 rounded-2xl mac-card border border-[var(--mac-border)] hover:border-[var(--mac-accent)]/60 transition-all"
-                        >
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="font-display font-bold text-base text-[var(--mac-text-primary)] group-hover:text-[var(--mac-accent)] transition-colors">
-                              {d.drive.replace(/\\/g, '')}
-                            </span>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--mac-accent)]/12 text-[var(--mac-accent)] font-semibold">
-                              {Math.round(d.usedPercent)}% used
-                            </span>
-                          </div>
-                          {d.total > 0 && (
-                            <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden mb-2">
-                              <div
-                                className="h-full rounded-full bg-[var(--mac-accent)] transition-all duration-500"
-                                style={{ width: `${d.usedPercent}%` }}
-                              />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                      {drivesWithSpace.map(d => {
+                        const freeGb = Math.round(d.free / 1073741824);
+                        const totalGb = Math.round(d.total / 1073741824);
+                        const barCls =
+                          d.usedPercent > 90
+                            ? 'bg-gradient-to-r from-orange-500 via-red-500 to-rose-600'
+                            : d.usedPercent > 75
+                            ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-red-500'
+                            : 'bg-[var(--mac-accent)]';
+                        return (
+                          <button
+                            key={d.drive}
+                            onClick={() => navigate(d.drive)}
+                            className="group text-left p-4 rounded-2xl mac-card border border-[var(--mac-border)] hover:border-[var(--mac-accent)]/60 hover:-translate-y-0.5 transition-all"
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-xl bg-[var(--mac-accent)]/12 border border-[var(--mac-accent)]/25 flex items-center justify-center text-[var(--mac-accent)]">
+                                  <HardDrive className="w-4 h-4" />
+                                </div>
+                                <span className="font-display font-bold text-base text-[var(--mac-text-primary)] group-hover:text-[var(--mac-accent)] transition-colors">
+                                  {d.drive.replace(/\\/g, '')}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--mac-accent)]/12 text-[var(--mac-accent)] font-semibold">
+                                {Math.round(d.usedPercent)}% used
+                              </span>
                             </div>
-                          )}
-                          <div className="text-[11px] font-mono text-[var(--mac-text-muted)]">
-                            {d.total > 0 ? `${Math.round(d.free / 1073741824)} GB free` : 'Local Volume'}
-                          </div>
-                        </button>
-                      ))}
+                            {d.total > 0 && (
+                              <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden mb-2">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-500 ${barCls}`}
+                                  style={{ width: `${d.usedPercent}%` }}
+                                />
+                              </div>
+                            )}
+                            <div className="text-[11px] font-mono text-[var(--mac-text-muted)]">
+                              {d.total > 0 ? `${freeGb} GB free of ${totalGb} GB` : 'Local Volume'}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
-                {/* Pinned Spaces Pills */}
+                {/* Pinned Spaces Grid */}
                 {quickAccess.length > 0 && (
                   <div>
                     <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--mac-text-muted)] mb-2.5 px-1">
                       Pinned Spaces
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                       {quickAccess.map(q => (
                         <button
                           key={q.path}
                           onClick={() => navigate(q.path)}
-                          className="px-3.5 py-2 rounded-xl mac-card border border-[var(--mac-border)] hover:border-[var(--mac-accent)]/50 text-xs font-semibold text-[var(--mac-text-primary)] hover:text-[var(--mac-accent)] transition-all"
+                          className="group flex items-center gap-3 px-3.5 py-2.5 rounded-xl mac-card border border-[var(--mac-border)] hover:border-[var(--mac-accent)]/50 hover:-translate-y-0.5 text-left transition-all"
                         >
-                          {q.name}
+                          <Folder className="w-4 h-4 text-[var(--mac-accent)] shrink-0" />
+                          <span className="text-xs font-semibold text-[var(--mac-text-primary)] group-hover:text-[var(--mac-accent)] truncate">
+                            {q.name}
+                          </span>
                         </button>
                       ))}
                     </div>

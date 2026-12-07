@@ -7,9 +7,9 @@
 
   /* Obsidian Spatial Studio (Default Dark) */
   --mac-bg-window: #07090e;
-  --mac-bg-sidebar: rgba(15, 19, 29, 0.86);
-  --mac-bg-header: rgba(17, 22, 34, 0.88);
-  --mac-bg-content: rgba(12, 15, 23, 0.84);
+  --mac-bg-sidebar: rgba(15, 19, 29, 0.94);
+  --mac-bg-header: rgba(17, 22, 34, 0.94);
+  --mac-bg-content: rgba(12, 15, 23, 0.96);
   --mac-bg-card: rgba(21, 26, 40, 0.82);
   --mac-bg-card-hover: rgba(29, 36, 54, 0.94);
   --mac-bg-input: rgba(255, 255, 255, 0.055);
@@ -180,24 +180,18 @@ body {
   background-color: var(--mac-bg-content);
   border: 1px solid var(--mac-border);
   box-shadow: var(--mac-shadow), var(--afm-rim-highlight);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
 
 .afm-island-sidebar {
   background-color: var(--mac-bg-sidebar);
   border: 1px solid var(--mac-border);
   box-shadow: var(--mac-shadow), var(--afm-rim-highlight);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
 }
 
 .afm-capsule {
   background-color: var(--mac-bg-header);
   border: 1px solid var(--mac-border);
   box-shadow: var(--mac-shadow), var(--afm-rim-highlight);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
 }
 
 .afm-dock {
