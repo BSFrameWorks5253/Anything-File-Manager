@@ -1652,6 +1652,8 @@ export function MainFileManagerApp() {
               <ExplorerColumns
                 currentPath={currentPath}
                 initialItems={filteredItems}
+                selectedPaths={selectedPaths}
+                cutPaths={cutPaths}
                 colorTags={colorTags}
                 selectedTagColor={selectedTagColor}
                 isInspectorOpen={isInspectorOpen}
@@ -1659,6 +1661,10 @@ export function MainFileManagerApp() {
                 onOpenItem={handleItemOpen}
                 onQuickLook={handleQuickLook}
                 onContextMenu={handleContextMenu}
+                onClearSelection={handleClearSelection}
+                onSelectMultiple={handleSelectMultiple}
+                onDropItems={handleDropItemsToDir}
+                onSpringOpenFolder={navigate}
                 onHoverStart={handleHoverStart}
                 onHoverEnd={handleHoverEnd}
               />

@@ -21,6 +21,7 @@ import {
 } from '../../utils';
 import { mediaService, thumbnailService } from '../../services';
 import { MacFolderIcon, MacDocumentIcon } from '../common/MacIcons';
+import { useMarqueeSelection } from '../../hooks/useMarqueeSelection';
 
 interface ColumnLevel {
   path: string;
@@ -31,13 +32,19 @@ interface ColumnLevel {
 interface ExplorerColumnsProps {
   currentPath: string;
   initialItems: FsItem[];
+  selectedPaths?: Set<string>;
+  cutPaths?: Set<string>;
   isInspectorOpen?: boolean;
   colorTags?: Record<string, string>;
   selectedTagColor?: string | null;
-  onSelectItem: (item: FsItem) => void;
+  onSelectItem: (item: FsItem, e?: React.MouseEvent) => void;
   onOpenItem: (item: FsItem) => void;
   onQuickLook?: (item: FsItem) => void;
   onContextMenu?: (e: React.MouseEvent, item: FsItem | null) => void;
+  onClearSelection?: () => void;
+  onSelectMultiple?: (paths: string[]) => void;
+  onDropItems?: (targetDir: string, items: string[], op: 'copy' | 'move') => void;
+  onSpringOpenFolder?: (targetDir: string) => void;
   onHoverStart?: (item: FsItem, rect: DOMRect) => void;
   onHoverEnd?: () => void;
 }
@@ -85,10 +92,16 @@ function ColumnVideoDuration({ item, isSelected }: { item: FsItem; isSelected: b
 interface VirtualizedColumnListProps {
   col: ColumnLevel;
   colIdx: number;
-  onSelectColumnItem: (colIdx: number, item: FsItem) => void;
+  selectedPaths?: Set<string>;
+  cutPaths?: Set<string>;
+  onSelectColumnItem: (colIdx: number, item: FsItem, e?: React.MouseEvent) => void;
   onOpenItem: (item: FsItem) => void;
   onQuickLook?: (item: FsItem) => void;
   onContextMenu?: (e: React.MouseEvent, item: FsItem | null) => void;
+  onClearSelection?: () => void;
+  onSelectMultiple?: (paths: string[]) => void;
+  onDropItems?: (targetDir: string, items: string[], op: 'copy' | 'move') => void;
+  onSpringOpenFolder?: (targetDir: string) => void;
   onHoverStart?: (item: FsItem, rect: DOMRect) => void;
   onHoverEnd?: () => void;
 }
@@ -96,14 +109,30 @@ interface VirtualizedColumnListProps {
 function VirtualizedColumnList({
   col,
   colIdx,
+  selectedPaths,
+  cutPaths,
   onSelectColumnItem,
   onOpenItem,
   onQuickLook,
   onContextMenu,
+  onClearSelection,
+  onSelectMultiple,
+  onDropItems,
+  onSpringOpenFolder,
   onHoverStart,
   onHoverEnd,
 }: VirtualizedColumnListProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const [springHoverPath, setSpringHoverPath] = useState<string | null>(null);
+  const springTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { dragBox, handleMouseDown } = useMarqueeSelection({
+    containerRef: listRef,
+    onClearSelection,
+    onSelectMultiple,
+    ignoreSelector: '[data-item-path], input, button, textarea',
+  });
+
   const rowVirtualizer = useVirtualizer({
     count: col.items.length,
     getScrollElement: () => listRef.current,
@@ -111,10 +140,39 @@ function VirtualizedColumnList({
     overscan: 10,
   });
 
+  const extractDroppedPaths = (e: React.DragEvent): string[] => {
+    let droppedPaths: string[] = [];
+    const jsonStr = e.dataTransfer.getData('application/json');
+    if (jsonStr) {
+      try {
+        const p = JSON.parse(jsonStr);
+        if (Array.isArray(p)) droppedPaths = p;
+      } catch {}
+    }
+    if (droppedPaths.length === 0) {
+      const text = e.dataTransfer.getData('text/plain');
+      if (text) droppedPaths = [text];
+    }
+    return droppedPaths;
+  };
+
   if (col.items.length === 0) {
     return (
       <div
         ref={listRef}
+        onDragOver={e => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move';
+        }}
+        onDrop={async e => {
+          e.preventDefault();
+          const droppedPaths = extractDroppedPaths(e).filter(p => p !== col.path);
+          if (droppedPaths.length > 0) {
+            const op = e.altKey ? 'copy' : 'move';
+            if (onDropItems) onDropItems(col.path, droppedPaths, op);
+            else await mediaService.clipboardPaste(col.path, droppedPaths, op);
+          }
+        }}
         onContextMenu={e => onContextMenu?.(e, null)}
         className="flex-1 overflow-y-auto p-1"
       >
@@ -126,9 +184,39 @@ function VirtualizedColumnList({
   return (
     <div
       ref={listRef}
-      onContextMenu={e => onContextMenu?.(e, null)}
-      className="flex-1 overflow-y-auto p-1"
+      onMouseDown={handleMouseDown}
+      onDragOver={e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move';
+      }}
+      onDrop={async e => {
+        e.preventDefault();
+        const droppedPaths = extractDroppedPaths(e).filter(p => p !== col.path);
+        if (droppedPaths.length > 0) {
+          const op = e.altKey ? 'copy' : 'move';
+          if (onDropItems) onDropItems(col.path, droppedPaths, op);
+          else await mediaService.clipboardPaste(col.path, droppedPaths, op);
+        }
+      }}
+      onContextMenu={e => {
+        const targetEl = e.target as HTMLElement | null;
+        if (!targetEl?.closest('[data-item-path]')) {
+          onContextMenu?.(e, null);
+        }
+      }}
+      className="relative flex-1 overflow-y-auto p-1 select-none"
     >
+      {dragBox && (
+        <div
+          style={{
+            left: `${Math.min(dragBox.x1, dragBox.x2)}px`,
+            top: `${Math.min(dragBox.y1, dragBox.y2)}px`,
+            width: `${Math.abs(dragBox.x2 - dragBox.x1)}px`,
+            height: `${Math.abs(dragBox.y2 - dragBox.y1)}px`,
+          }}
+          className="absolute z-30 pointer-events-none bg-[var(--mac-accent)]/20 border border-[var(--mac-accent)] rounded"
+        />
+      )}
       <div
         style={{
           height: `${rowVirtualizer.getTotalSize()}px`,
@@ -139,7 +227,11 @@ function VirtualizedColumnList({
         {rowVirtualizer.getVirtualItems().map(virtualRow => {
           const item = col.items[virtualRow.index];
           if (!item) return null;
-          const isSelected = col.selectedItem?.fullPath === item.fullPath;
+          const isSelected =
+            (selectedPaths ? selectedPaths.has(item.fullPath) : false) ||
+            col.selectedItem?.fullPath === item.fullPath;
+          const isCut = cutPaths ? cutPaths.has(item.fullPath) : false;
+          const isSpringTarget = springHoverPath === item.fullPath;
           const isRaw = isRawExtension(item.ext);
           const isPhoto = isPhotoExtension(item.ext);
           const isVideo = isVideoExtension(item.ext);
@@ -157,21 +249,78 @@ function VirtualizedColumnList({
               }}
             >
               <div
-                onClick={() => onSelectColumnItem(colIdx, item)}
+                data-item-path={item.fullPath}
+                draggable
+                onDragStart={e => {
+                  const paths =
+                    selectedPaths && selectedPaths.has(item.fullPath)
+                      ? Array.from(selectedPaths)
+                      : [item.fullPath];
+                  e.dataTransfer.setData('text/plain', item.fullPath);
+                  e.dataTransfer.setData('application/json', JSON.stringify(paths));
+                  e.dataTransfer.effectAllowed = 'copyMove';
+                }}
+                onDragOver={e => {
+                  if (!item.isDir) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move';
+                  if (springHoverPath !== item.fullPath) {
+                    setSpringHoverPath(item.fullPath);
+                    if (springTimerRef.current) clearTimeout(springTimerRef.current);
+                    springTimerRef.current = setTimeout(() => {
+                      if (onSpringOpenFolder) onSpringOpenFolder(item.fullPath);
+                      else onOpenItem(item);
+                      setSpringHoverPath(null);
+                    }, 500);
+                  }
+                }}
+                onDragLeave={e => {
+                  if (!item.isDir) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (springHoverPath === item.fullPath) {
+                    if (springTimerRef.current) {
+                      clearTimeout(springTimerRef.current);
+                      springTimerRef.current = null;
+                    }
+                    setSpringHoverPath(null);
+                  }
+                }}
+                onDrop={async e => {
+                  if (!item.isDir) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (springTimerRef.current) {
+                    clearTimeout(springTimerRef.current);
+                    springTimerRef.current = null;
+                  }
+                  setSpringHoverPath(null);
+
+                  const droppedPaths = extractDroppedPaths(e).filter(p => p !== item.fullPath);
+                  if (droppedPaths.length > 0) {
+                    const op = e.altKey ? 'copy' : 'move';
+                    if (onDropItems) onDropItems(item.fullPath, droppedPaths, op);
+                    else await mediaService.clipboardPaste(item.fullPath, droppedPaths, op);
+                  }
+                }}
+                onClick={e => onSelectColumnItem(colIdx, item, e)}
                 onDoubleClick={() => onOpenItem(item)}
                 onMouseEnter={e => onHoverStart?.(item, e.currentTarget.getBoundingClientRect())}
                 onMouseLeave={() => onHoverEnd?.()}
                 onContextMenu={e => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onSelectColumnItem(colIdx, item);
+                  onSelectColumnItem(colIdx, item, e);
                   onContextMenu?.(e, item);
                 }}
                 className={`group relative w-full h-full flex items-center justify-between px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
+                  isSpringTarget ? 'mac-spring-target' : ''
+                } ${
                   isSelected
                     ? 'bg-[var(--mac-accent)] text-white font-medium shadow-sm'
                     : 'text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
-                }`}
+                } ${isCut ? 'opacity-40 filter grayscale-[40%]' : ''}`}
               >
                 <div className="flex items-center gap-2 truncate flex-1 min-w-0 mr-1.5">
                   {item.isDir ? (
@@ -228,6 +377,8 @@ function VirtualizedColumnList({
 export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
   currentPath,
   initialItems,
+  selectedPaths,
+  cutPaths,
   isInspectorOpen = false,
   colorTags = {},
   selectedTagColor = null,
@@ -235,6 +386,10 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
   onOpenItem,
   onQuickLook,
   onContextMenu,
+  onClearSelection,
+  onSelectMultiple,
+  onDropItems,
+  onSpringOpenFolder,
   onHoverStart,
   onHoverEnd
 }) => {
@@ -273,8 +428,13 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
     return itemList.filter(i => taggedPaths.has(normalize(i.fullPath)));
   };
 
-  const handleColumnClick = async (columnIndex: number, item: FsItem) => {
-    onSelectItem(item);
+  const handleColumnClick = async (columnIndex: number, item: FsItem, e?: React.MouseEvent) => {
+    onSelectItem(item, e);
+
+    // For Ctrl/Cmd/Shift multi-select clicks, update selection without collapsing columns
+    if (e && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+      return;
+    }
 
     // Truncate subsequent columns
     const nextCols = columns.slice(0, columnIndex + 1);
@@ -379,10 +539,16 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
             <VirtualizedColumnList
               col={col}
               colIdx={colIdx}
+              selectedPaths={selectedPaths}
+              cutPaths={cutPaths}
               onSelectColumnItem={handleColumnClick}
               onOpenItem={onOpenItem}
               onQuickLook={onQuickLook}
               onContextMenu={onContextMenu}
+              onClearSelection={onClearSelection}
+              onSelectMultiple={onSelectMultiple}
+              onDropItems={onDropItems}
+              onSpringOpenFolder={onSpringOpenFolder}
               onHoverStart={onHoverStart}
               onHoverEnd={onHoverEnd}
             />
