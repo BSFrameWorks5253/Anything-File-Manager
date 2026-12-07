@@ -597,6 +597,7 @@ export function MainFileManagerApp() {
     if (targets.length === 0 && selectedPath) targets.push(selectedPath);
     if (targets.length > 0) {
       setClipboard({ paths: targets, operation: 'copy' });
+      mediaService.setOsClipboardFiles(targets, false).catch(() => {});
     }
   }, [selectedPaths, selectedPath]);
 
@@ -605,14 +606,35 @@ export function MainFileManagerApp() {
     if (targets.length === 0 && selectedPath) targets.push(selectedPath);
     if (targets.length > 0) {
       setClipboard({ paths: targets, operation: 'move' });
+      mediaService.setOsClipboardFiles(targets, true).catch(() => {});
     }
   }, [selectedPaths, selectedPath]);
 
   const handlePaste = useCallback(async () => {
-    if (!clipboard || clipboard.paths.length === 0 || !currentPath) return;
-    const res = await mediaService.clipboardPaste(currentPath, clipboard.paths, clipboard.operation);
+    if (!currentPath) return;
+    let sourcePaths = clipboard?.paths || [];
+    let operation: 'copy' | 'move' = clipboard?.operation || 'copy';
+    if (sourcePaths.length === 0) {
+      const osClip = await mediaService.getOsClipboardFiles();
+      if (osClip.paths.length > 0) {
+        sourcePaths = osClip.paths;
+        operation = osClip.operation;
+      }
+    }
+    if (sourcePaths.length === 0) return;
+
+    let conflictMode: 'rename' | 'overwrite' | 'skip' = 'rename';
+    const conflicts = await mediaService.checkPasteConflicts(currentPath, sourcePaths);
+    if (conflicts.length > 0) {
+      const overwrite = window.confirm(
+        `${conflicts.length} item(s) already exist (${conflicts.slice(0, 3).join(', ')}).\n\nClick OK to Overwrite existing files, or Cancel to Keep Both (auto-rename).`
+      );
+      conflictMode = overwrite ? 'overwrite' : 'rename';
+    }
+
+    const res = await mediaService.clipboardPasteWithOptions(currentPath, sourcePaths, operation, conflictMode);
     if (res.ok) {
-      if (clipboard.operation === 'move') {
+      if (operation === 'move') {
         setClipboard(null);
       }
       await refresh();
@@ -888,6 +910,26 @@ export function MainFileManagerApp() {
     return () => window.removeEventListener('afm:open-premiere-overlay', handleOverlayEvent);
   }, [selectedItem, handleOpenSequenceMaker]);
 
+  // Listen for external OS drag-and-drop into the AFM window
+  useEffect(() => {
+    const unsub = mediaService.onExternalFileDrop(async (droppedPaths) => {
+      if (!currentPath || !droppedPaths || droppedPaths.length === 0) return;
+      const conflicts = await mediaService.checkPasteConflicts(currentPath, droppedPaths);
+      let conflictMode: 'overwrite' | 'rename' = 'rename';
+      if (conflicts.length > 0) {
+        const overwrite = window.confirm(
+          `${conflicts.length} item(s) already exist in this folder (e.g. "${conflicts[0]}").\n\nClick OK to Overwrite, or Cancel to Keep Both (auto-rename).`
+        );
+        conflictMode = overwrite ? 'overwrite' : 'rename';
+      }
+      await mediaService.clipboardPasteWithOptions(currentPath, droppedPaths, 'copy', conflictMode);
+      refresh();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [currentPath, refresh]);
+
   const handleItemOpen = useCallback((item: FsItem) => {
     if (item.isDir) {
       navigate(item.fullPath);
@@ -995,6 +1037,12 @@ export function MainFileManagerApp() {
           // Paste
           e.preventDefault();
           handlePaste();
+        } else if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          // Undo last file operation
+          e.preventDefault();
+          mediaService.undoLastFileOp().then(res => {
+            if (res?.ok) refresh();
+          });
         } else if (e.key.toLowerCase() === 'd') {
           // Duplicate
           e.preventDefault();
@@ -1578,6 +1626,9 @@ export function MainFileManagerApp() {
                 items={filteredItems}
                 selectedPath={selectedPath}
                 selectedPaths={selectedPaths}
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSetSort={handleSortToggle}
                 cutPaths={cutPaths}
                 renamingPath={renamingPath}
                 colorTags={colorTags}

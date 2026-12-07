@@ -11,7 +11,9 @@ import {
   Sparkles,
   X,
   Compass,
-  Zap
+  Zap,
+  Trash2,
+  Pin
 } from 'lucide-react';
 import { FsItem, QuickAccessItem, DriveInfo, FilterCategory } from '../../types';
 import { mediaService } from '../../services';
@@ -62,6 +64,39 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 }) => {
   const [springHoverPath, setSpringHoverPath] = React.useState<string | null>(null);
   const springTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [customPins, setCustomPins] = React.useState<{ name: string; path: string }[]>(() => {
+    try {
+      const saved = localStorage.getItem('afm_custom_pins');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const saveCustomPins = (pins: { name: string; path: string }[]) => {
+    setCustomPins(pins);
+    try {
+      localStorage.setItem('afm_custom_pins', JSON.stringify(pins));
+    } catch {}
+  };
+
+  const normalizedCurrent = (currentPath || '').replace(/[/\\]+$/, '').toLowerCase();
+  const isInQuickAccess = quickAccess.some(
+    q => q.path.replace(/[/\\]+$/, '').toLowerCase() === normalizedCurrent
+  );
+  const isCustomPinned = customPins.some(
+    p => p.path.replace(/[/\\]+$/, '').toLowerCase() === normalizedCurrent
+  );
+
+  const togglePinCurrent = () => {
+    if (!currentPath || isInQuickAccess) return;
+    if (isCustomPinned) {
+      saveCustomPins(customPins.filter(p => p.path.replace(/[/\\]+$/, '').toLowerCase() !== normalizedCurrent));
+    } else {
+      const name = currentPath.split(/[/\\]/).filter(Boolean).pop() || currentPath;
+      saveCustomPins([...customPins, { name, path: currentPath }]);
+    }
+  };
 
   const handleDragOverItem = (e: React.DragEvent, fullPath: string) => {
     e.preventDefault();
@@ -180,9 +215,24 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
       {/* ── Section 2: Pinned Spaces (Quick Access) ── */}
       <div>
-        <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center gap-1.5">
-          <Compass className="w-3 h-3 text-[var(--mac-accent)]" />
-          <span>Pinned Spaces</span>
+        <div className="px-1.5 pb-1.5 text-[10px] font-bold text-[var(--mac-text-muted)] uppercase tracking-[0.12em] flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <Compass className="w-3 h-3 text-[var(--mac-accent)]" />
+            <span>Pinned Spaces</span>
+          </div>
+          {currentPath && !isInQuickAccess && (
+            <button
+              onClick={togglePinCurrent}
+              title={isCustomPinned ? 'Unpin current folder' : 'Pin current folder'}
+              className={`p-0.5 rounded transition-colors ${
+                isCustomPinned
+                  ? 'text-[var(--mac-accent)] hover:bg-black/5 dark:hover:bg-white/10'
+                  : 'text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
+              }`}
+            >
+              <Pin className="w-3 h-3" />
+            </button>
+          )}
         </div>
         <div className="space-y-0.5">
           {quickAccess.map(item => {
@@ -212,6 +262,49 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
                 {getIconForQuickAccess(item.icon, active && !selectedTagColor)}
                 <span className="truncate">{item.name}</span>
               </button>
+            );
+          })}
+          {customPins.map(pin => {
+            const active = isPathActive(pin.path);
+            const isSpringTarget = springHoverPath === pin.path;
+            return (
+              <div
+                key={pin.path}
+                className="group relative flex items-center"
+              >
+                <button
+                  onClick={() => {
+                    onSelectTagColor?.(null);
+                    onSelectPath(pin.path);
+                  }}
+                  onDragOver={e => handleDragOverItem(e, pin.path)}
+                  onDragLeave={e => handleDragLeaveItem(e, pin.path)}
+                  onDrop={e => handleDropOnItem(e, pin.path)}
+                  className={`relative w-full flex items-center gap-2.5 px-2.5 py-1.5 pr-7 rounded-xl text-xs font-medium transition-all ${
+                    isSpringTarget
+                      ? 'mac-spring-target'
+                      : active && !selectedTagColor
+                      ? 'bg-[var(--mac-accent)]/14 text-[var(--mac-text-primary)] font-semibold border border-[var(--mac-accent)]/35'
+                      : 'text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)] border border-transparent'
+                  }`}
+                >
+                  {active && !selectedTagColor && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-r-full bg-[var(--mac-accent)] shadow-[0_0_8px_var(--mac-accent)]" />
+                  )}
+                  <Pin className={`w-3.5 h-3.5 flex-shrink-0 ${active && !selectedTagColor ? 'text-[var(--mac-accent)]' : 'text-[var(--mac-text-muted)]'}`} />
+                  <span className="truncate">{pin.name}</span>
+                </button>
+                <button
+                  onClick={e => {
+                    e.stopPropagation();
+                    saveCustomPins(customPins.filter(p => p.path !== pin.path));
+                  }}
+                  title="Unpin"
+                  className="absolute right-1.5 opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-[var(--mac-text-muted)] hover:text-[var(--mac-text-primary)] transition-opacity"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -278,6 +371,18 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
             );
           })}
         </div>
+      </div>
+
+      {/* ── Section 4b: System Trash / Recycle Bin ── */}
+      <div>
+        <button
+          onClick={() => mediaService.openRecycleBin()}
+          className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-[var(--mac-text-secondary)] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-[var(--mac-text-primary)] transition-all border border-transparent"
+          title="Open Windows Recycle Bin"
+        >
+          <Trash2 className="w-4 h-4 text-[var(--mac-text-muted)]" />
+          <span>Recycle Bin</span>
+        </button>
       </div>
 
       {/* ── Section 5: Chroma Labels (Compact Swatch Bar) ── */}

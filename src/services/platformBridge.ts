@@ -37,6 +37,22 @@ export interface ExtendedPlatformAPI extends MediaViewerAPI {
   listArchiveContents?: (archivePath: string) => Promise<{ ok: boolean; entries: string[]; totalCount: number; error?: string }>;
   extractArchive?: (archivePath: string, destDir?: string) => Promise<{ ok: boolean; destDir?: string; error?: string }>;
   openInTerminal?: (dirPath: string) => Promise<boolean>;
+  setOsClipboardFiles?: (paths: string[], isCut: boolean) => Promise<boolean>;
+  getOsClipboardFiles?: () => Promise<{ paths: string[]; operation: 'copy' | 'move' }>;
+  checkPasteConflicts?: (targetDir: string, sourcePaths: string[]) => Promise<string[]>;
+  clipboardPasteWithOptions?: (
+    targetDir: string,
+    sourcePaths: string[],
+    operation: 'copy' | 'move',
+    conflictMode?: 'rename' | 'overwrite' | 'skip'
+  ) => Promise<{ ok: boolean; pastedCount: number; errors?: string[] }>;
+  onPasteProgress?: (cb: (prog: { current: number; total: number; fileName: string; percent: number }) => void) => () => void;
+  undoLastFileOp?: () => Promise<{ ok: boolean; opType?: string; error?: string }>;
+  openWithDialog?: (filePath: string) => Promise<boolean>;
+  openRecycleBin?: () => Promise<boolean>;
+  emptyRecycleBin?: () => Promise<boolean>;
+  getFolderStatsRecursive?: (folderPath: string) => Promise<{ ok: boolean; totalBytes: number; fileCount: number; folderCount: number }>;
+  onExternalFileDrop?: (cb: (paths: string[]) => void) => () => void;
 }
 
 let cachedTauriApi: ExtendedPlatformAPI | null = null;
@@ -114,6 +130,42 @@ export async function createTauriPlatformApi(): Promise<ExtendedPlatformAPI> {
     listArchiveContents: (archivePath: string) => invoke('list_archive_contents', { archivePath }),
     extractArchive: (archivePath: string, destDir?: string) => invoke('extract_archive', { archivePath, destDir }),
     openInTerminal: (dirPath: string) => invoke('open_in_terminal', { dirPath }),
+    setOsClipboardFiles: (paths: string[], isCut: boolean) => invoke('set_os_clipboard_files', { paths, isCut }),
+    getOsClipboardFiles: () => invoke('get_os_clipboard_files'),
+    checkPasteConflicts: (targetDir: string, sourcePaths: string[]) =>
+      invoke('check_paste_conflicts', { targetDir, sourcePaths }),
+    clipboardPasteWithOptions: (
+      targetDir: string,
+      sourcePaths: string[],
+      operation: 'copy' | 'move',
+      conflictMode?: 'rename' | 'overwrite' | 'skip'
+    ) => invoke('clipboard_paste_with_options', { targetDir, sourcePaths, operation, conflictMode }),
+    onPasteProgress: (cb: (prog: { current: number; total: number; fileName: string; percent: number }) => void) =>
+      createSyncListener<{ current: number; total: number; fileName: string; percent: number }>('fs:pasteProgress', cb),
+    undoLastFileOp: () => invoke('undo_last_file_op'),
+    openWithDialog: (filePath: string) => invoke('open_with_dialog', { filePath }),
+    openRecycleBin: () => invoke('open_recycle_bin'),
+    emptyRecycleBin: () => invoke('empty_recycle_bin'),
+    getFolderStatsRecursive: (folderPath: string) => invoke('get_folder_stats_recursive', { folderPath }),
+    onExternalFileDrop: (cb: (paths: string[]) => void) => {
+      let unlisten: (() => void) | null = null;
+      let cancelled = false;
+      getCurrentWindow()
+        .onDragDropEvent((event) => {
+          if (!cancelled && event.payload.type === 'drop' && Array.isArray(event.payload.paths)) {
+            cb(event.payload.paths);
+          }
+        })
+        .then((fn) => {
+          if (cancelled) fn();
+          else unlisten = fn;
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+        if (unlisten) unlisten();
+      };
+    },
     selectFolder: () => invoke('select_folder'),
     saveSnapshot: (dataUrl: string, defaultName: string) => invoke('save_snapshot', { dataUrl, defaultName }),
     openInExplorer: (filePath: string) => invoke('open_in_explorer', { filePath }),

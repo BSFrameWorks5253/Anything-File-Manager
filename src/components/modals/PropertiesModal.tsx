@@ -48,6 +48,7 @@ export const PropertiesModal: React.FC<PropertiesModalProps> = ({
   const [duration, setDuration] = useState<number>(0);
   const [afmStats, setAfmStats] = useState<any>(null);
   const [loadingAfm, setLoadingAfm] = useState(false);
+  const [folderStats, setFolderStats] = useState<{ totalBytes: number; fileCount: number; folderCount: number } | null>(null);
   const [stage, setStage] = useState<ProductionStage>('stage1');
   const [titleAdderFeedback, setTitleAdderFeedback] = useState<string | null>(null);
 
@@ -83,11 +84,21 @@ export const PropertiesModal: React.FC<PropertiesModalProps> = ({
 
     if (item.isDir) {
       setLoadingAfm(true);
+      setFolderStats(null);
       mediaService.analyzeAfmFolder(item.fullPath).then(res => {
         setAfmStats(res);
         if (res?.currentStage) setStage(res.currentStage);
         setLoadingAfm(false);
       }).catch(() => setLoadingAfm(false));
+      mediaService.getFolderStatsRecursive(item.fullPath).then(res => {
+        if (res && res.ok) {
+          setFolderStats({
+            totalBytes: res.totalBytes,
+            fileCount: res.fileCount,
+            folderCount: res.folderCount
+          });
+        }
+      }).catch(() => {});
     }
   }, [item?.fullPath, isOpen]);
 
@@ -234,16 +245,22 @@ export const PropertiesModal: React.FC<PropertiesModalProps> = ({
                   <span className="w-28 text-[var(--mac-text-muted)] font-medium">Size:</span>
                   <span className="flex-1 font-mono text-[var(--mac-text-primary)]">
                     {item.isDir
-                      ? afmStats ? `${formatBytes(afmStats.totalSizeBytes ?? 0)} (${(afmStats.totalSizeBytes ?? 0).toLocaleString()} bytes)` : 'Calculating...'
+                      ? folderStats
+                        ? `${formatBytes(folderStats.totalBytes)} (${folderStats.totalBytes.toLocaleString()} bytes)`
+                        : afmStats
+                        ? `${formatBytes(afmStats.totalSizeBytes ?? 0)} (${(afmStats.totalSizeBytes ?? 0).toLocaleString()} bytes)`
+                        : 'Calculating...'
                       : `${formatBytes(item.size ?? 0)} (${(item.size ?? 0).toLocaleString()} bytes)`}
                   </span>
                 </div>
 
-                {item.isDir && afmStats && (
+                {item.isDir && (folderStats || afmStats) && (
                   <div className="flex items-start">
                     <span className="w-28 text-[var(--mac-text-muted)] font-medium">Contains:</span>
                     <span className="flex-1 text-[var(--mac-text-secondary)]">
-                      {afmStats.totalFilesCount || 0} files, {afmStats.slots?.length || 0} slots ({afmStats.videoFilesCount || 0} video clips)
+                      {folderStats
+                        ? `${folderStats.fileCount.toLocaleString()} files, ${folderStats.folderCount.toLocaleString()} folders`
+                        : `${afmStats.totalFilesCount || 0} files, ${afmStats.slots?.length || 0} slots (${afmStats.videoFilesCount || 0} video clips)`}
                     </span>
                   </div>
                 )}

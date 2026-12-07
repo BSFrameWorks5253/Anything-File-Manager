@@ -8,12 +8,13 @@ use afm_core::afm_prod::{
 use afm_core::db::{AfmDb, FuzzyIndexEntry};
 use afm_core::fs_engine::{
     self, ArchiveExtractResult, ArchiveListResult, BatchRenameInput, BatchRenameResult,
-    CrudPathResult, DeleteResult, FsItem, PasteResult, ReadImageBase64Result, ReadTextFileResult,
-    SiblingMediaResult, UndoRenameResult,
+    CrudPathResult, DeleteResult, FolderStatsResult, FsItem, PasteResult, ReadImageBase64Result,
+    ReadTextFileResult, SiblingMediaResult, UndoFileOpResult, UndoRenameResult,
 };
 use afm_core::thumbnails::{self, VideoMetadataResult};
 use afm_core::win_shell::{
-    self, DefaultStatus, DriveInfo, QuickAccessItem, QuickLookResult, RegisterDefaultResult,
+    self, DefaultStatus, DriveInfo, OsClipboardFiles, QuickAccessItem, QuickLookResult,
+    RegisterDefaultResult,
 };
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -571,9 +572,17 @@ pub async fn get_disk_health(drive_path: String) -> Result<DiskHealthResult, Str
 pub async fn create_folder(
     parent_dir: String,
     custom_name: Option<String>,
+    state: tauri::State<'_, AppState>,
 ) -> Result<CrudPathResult, String> {
+    let db = state.db.clone();
     tokio::task::spawn_blocking(move || {
-        fs_engine::create_folder(&parent_dir, custom_name.as_deref())
+        let res = fs_engine::create_folder(&parent_dir, custom_name.as_deref());
+        if res.ok {
+            if let Some(ref p) = res.path {
+                let _ = db.record_file_op("create_folder", p, p);
+            }
+        }
+        res
     })
     .await
     .map_err(|e| e.to_string())
@@ -584,19 +593,40 @@ pub async fn create_file(
     parent_dir: String,
     file_name: Option<String>,
     default_content: Option<String>,
+    state: tauri::State<'_, AppState>,
 ) -> Result<CrudPathResult, String> {
+    let db = state.db.clone();
     tokio::task::spawn_blocking(move || {
-        fs_engine::create_file(&parent_dir, file_name.as_deref(), default_content.as_deref())
+        let res = fs_engine::create_file(&parent_dir, file_name.as_deref(), default_content.as_deref());
+        if res.ok {
+            if let Some(ref p) = res.path {
+                let _ = db.record_file_op("create_file", p, p);
+            }
+        }
+        res
     })
     .await
     .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub async fn rename_item(old_path: String, new_name: String) -> Result<CrudPathResult, String> {
-    tokio::task::spawn_blocking(move || fs_engine::rename_item(&old_path, &new_name))
-        .await
-        .map_err(|e| e.to_string())
+pub async fn rename_item(
+    old_path: String,
+    new_name: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<CrudPathResult, String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || {
+        let res = fs_engine::rename_item(&old_path, &new_name);
+        if res.ok {
+            if let Some(ref np) = res.new_path {
+                let _ = db.record_file_op("rename", &old_path, np);
+            }
+        }
+        res
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -773,6 +803,95 @@ pub async fn extract_archive(
 #[tauri::command]
 pub async fn open_in_terminal(dir_path: String) -> Result<bool, String> {
     tokio::task::spawn_blocking(move || fs_engine::open_in_terminal(&dir_path))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn set_os_clipboard_files(paths: Vec<String>, is_cut: bool) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || win_shell::set_os_clipboard_files(&paths, is_cut))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn get_os_clipboard_files() -> Result<OsClipboardFiles, String> {
+    tokio::task::spawn_blocking(win_shell::get_os_clipboard_files)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn check_paste_conflicts(
+    target_dir: String,
+    source_paths: Vec<String>,
+) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || fs_engine::check_paste_conflicts(&target_dir, &source_paths))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn clipboard_paste_with_options(
+    target_dir: String,
+    source_paths: Vec<String>,
+    operation: String,
+    conflict_mode: Option<String>,
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<PasteResult, String> {
+    let db = state.db.clone();
+    let mode = conflict_mode.unwrap_or_else(|| "rename".into());
+    tokio::task::spawn_blocking(move || {
+        fs_engine::clipboard_paste_with_options(
+            &db,
+            &target_dir,
+            &source_paths,
+            &operation,
+            &mode,
+            |prog| {
+                let _ = app.emit("fs:pasteProgress", prog);
+            },
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn undo_last_file_op(
+    state: tauri::State<'_, AppState>,
+) -> Result<UndoFileOpResult, String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || fs_engine::undo_last_file_op(&db))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn open_with_dialog(file_path: String) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || win_shell::open_with_dialog(&file_path))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn open_recycle_bin() -> Result<bool, String> {
+    tokio::task::spawn_blocking(win_shell::open_recycle_bin)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn empty_recycle_bin() -> Result<bool, String> {
+    tokio::task::spawn_blocking(win_shell::empty_recycle_bin)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn get_folder_stats_recursive(folder_path: String) -> Result<FolderStatsResult, String> {
+    tokio::task::spawn_blocking(move || fs_engine::get_folder_stats_recursive(&folder_path))
         .await
         .map_err(|e| e.to_string())
 }

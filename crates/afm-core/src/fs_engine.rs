@@ -1084,6 +1084,223 @@ pub fn open_in_terminal(dir_path: &str) -> bool {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderStatsResult {
+    pub ok: bool,
+    pub total_bytes: u64,
+    pub file_count: usize,
+    pub folder_count: usize,
+}
+
+pub fn get_folder_stats_recursive(folder_path: &str) -> FolderStatsResult {
+    let mut total_bytes = 0u64;
+    let mut file_count = 0usize;
+    let mut folder_count = 0usize;
+    for entry in jwalk::WalkDir::new(folder_path).min_depth(1).skip_hidden(false) {
+        let Ok(entry) = entry else { continue };
+        let Ok(meta) = entry.metadata() else { continue };
+        if meta.is_dir() {
+            folder_count += 1;
+        } else {
+            file_count += 1;
+            total_bytes += meta.len();
+        }
+    }
+    FolderStatsResult {
+        ok: true,
+        total_bytes,
+        file_count,
+        folder_count,
+    }
+}
+
+pub fn check_paste_conflicts(target_dir: &str, source_paths: &[String]) -> Vec<String> {
+    let target = Path::new(target_dir);
+    let mut conflicts = Vec::new();
+    for s in source_paths {
+        let src = Path::new(s);
+        if let Some(name) = src.file_name().map(|n| n.to_string_lossy().into_owned()) {
+            let dest = target.join(&name);
+            if dest.exists() && dest != src {
+                conflicts.push(name);
+            }
+        }
+    }
+    conflicts
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PasteProgressPayload {
+    pub current: usize,
+    pub total: usize,
+    pub file_name: String,
+    pub percent: u8,
+}
+
+pub fn clipboard_paste_with_options(
+    db: &AfmDb,
+    target_dir: &str,
+    source_paths: &[String],
+    operation: &str,
+    conflict_mode: &str, // "rename" | "overwrite" | "skip"
+    on_progress: impl Fn(PasteProgressPayload),
+) -> PasteResult {
+    let target = Path::new(target_dir);
+    let mut pasted_count = 0usize;
+    let mut errors = Vec::new();
+    let is_move = operation.eq_ignore_ascii_case("move");
+    let total = source_paths.len();
+
+    for (idx, src_str) in source_paths.iter().enumerate() {
+        let src = Path::new(src_str);
+        if !src.exists() {
+            errors.push(format!("Source missing: {}", src_str));
+            continue;
+        }
+        let Some(name) = src.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
+
+        let pct = (((idx + 1) * 100) / total.max(1)).min(100) as u8;
+        on_progress(PasteProgressPayload {
+            current: idx + 1,
+            total,
+            file_name: name.clone(),
+            percent: pct,
+        });
+
+        let candidate = target.join(&name);
+        let dest = if candidate.exists() && candidate != src {
+            match conflict_mode {
+                "skip" => continue,
+                "overwrite" => {
+                    if candidate.is_dir() {
+                        let _ = fs::remove_dir_all(&candidate);
+                    } else {
+                        let _ = fs::remove_file(&candidate);
+                    }
+                    candidate
+                }
+                _ => unique_child_path(target, &name, src.is_dir()),
+            }
+        } else {
+            candidate
+        };
+
+        if is_move {
+            match fs::rename(src, &dest) {
+                Ok(()) => {
+                    let _ = db.record_file_op("move", src_str, &dest.to_string_lossy());
+                    pasted_count += 1;
+                }
+                Err(_) => {
+                    let copy_res = if src.is_dir() {
+                        copy_dir_recursive(src, &dest)
+                    } else {
+                        fs::copy(src, &dest).map(|_| ())
+                    };
+                    match copy_res {
+                        Ok(()) => {
+                            let rm_res = if src.is_dir() {
+                                fs::remove_dir_all(src)
+                            } else {
+                                fs::remove_file(src)
+                            };
+                            if let Err(e) = rm_res {
+                                errors.push(format!("Copied but failed removing {}: {}", src_str, e));
+                            } else {
+                                let _ = db.record_file_op("move", src_str, &dest.to_string_lossy());
+                                pasted_count += 1;
+                            }
+                        }
+                        Err(e) => errors.push(format!("Move failed for {}: {}", src_str, e)),
+                    }
+                }
+            }
+        } else {
+            let copy_res = if src.is_dir() {
+                copy_dir_recursive(src, &dest)
+            } else {
+                fs::copy(src, &dest).map(|_| ())
+            };
+            match copy_res {
+                Ok(()) => {
+                    let _ = db.record_file_op("copy", src_str, &dest.to_string_lossy());
+                    pasted_count += 1;
+                }
+                Err(e) => errors.push(format!("Copy failed for {}: {}", src_str, e)),
+            }
+        }
+    }
+
+    PasteResult {
+        ok: errors.is_empty(),
+        pasted_count,
+        errors: if errors.is_empty() { None } else { Some(errors) },
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UndoFileOpResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub op_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+pub fn undo_last_file_op(db: &AfmDb) -> UndoFileOpResult {
+    let op = match db.get_last_file_op() {
+        Ok(Some(o)) => o,
+        Ok(None) => {
+            return UndoFileOpResult {
+                ok: false,
+                op_type: None,
+                error: Some("Nothing to undo".into()),
+            };
+        }
+        Err(e) => {
+            return UndoFileOpResult {
+                ok: false,
+                op_type: None,
+                error: Some(e.to_string()),
+            };
+        }
+    };
+
+    let res = match op.op_type.as_str() {
+        "move" | "rename" => fs::rename(&op.dst_path, &op.src_path).map_err(|e| e.to_string()),
+        "copy" | "create_folder" | "create_file" => {
+            let p = Path::new(&op.dst_path);
+            if p.exists() {
+                trash::delete(p).map_err(|e| e.to_string())
+            } else {
+                Ok(())
+            }
+        }
+        _ => Err("Unsupported undo operation".into()),
+    };
+
+    match res {
+        Ok(()) => {
+            let _ = db.mark_file_op_reverted(op.id);
+            UndoFileOpResult {
+                ok: true,
+                op_type: Some(op.op_type),
+                error: None,
+            }
+        }
+        Err(e) => UndoFileOpResult {
+            ok: false,
+            op_type: Some(op.op_type),
+            error: Some(e),
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

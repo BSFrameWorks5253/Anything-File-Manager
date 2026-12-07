@@ -100,6 +100,15 @@ fn main() {
             commands::list_archive_contents,
             commands::extract_archive,
             commands::open_in_terminal,
+            commands::set_os_clipboard_files,
+            commands::get_os_clipboard_files,
+            commands::check_paste_conflicts,
+            commands::clipboard_paste_with_options,
+            commands::undo_last_file_op,
+            commands::open_with_dialog,
+            commands::open_recycle_bin,
+            commands::empty_recycle_bin,
+            commands::get_folder_stats_recursive,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Anything File Manager");

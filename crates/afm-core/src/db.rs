@@ -73,6 +73,16 @@ pub struct FuzzyIndexEntry {
     pub last_seen_at: i64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileOpHistoryEntry {
+    pub id: i64,
+    pub op_type: String,
+    pub src_path: String,
+    pub dst_path: String,
+    pub created_at: i64,
+}
+
 #[derive(Clone)]
 pub struct AfmDb {
     conn: Arc<Mutex<Connection>>,
@@ -207,6 +217,15 @@ impl AfmDb {
                 last_seen_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_fuzzy_name ON fuzzy_index(name);
+
+            CREATE TABLE IF NOT EXISTS file_op_history (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                op_type    TEXT NOT NULL,
+                src_path   TEXT NOT NULL,
+                dst_path   TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                reverted   INTEGER NOT NULL DEFAULT 0
+            );
             ",
         )?;
 
@@ -517,6 +536,46 @@ impl AfmDb {
             out.push(r?);
         }
         Ok(out)
+    }
+
+    // ── File Op Undo Stack ─────────────────────────────────────────────────
+    pub fn record_file_op(&self, op_type: &str, src_path: &str, dst_path: &str) -> Result<(), DbError> {
+        let conn = self.conn.lock().map_err(|_| DbError::Poisoned)?;
+        conn.execute(
+            "INSERT INTO file_op_history (op_type, src_path, dst_path, created_at, reverted)
+             VALUES (?1, ?2, ?3, ?4, 0)",
+            params![op_type, src_path, dst_path, now_millis()],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_last_file_op(&self) -> Result<Option<FileOpHistoryEntry>, DbError> {
+        let conn = self.conn.lock().map_err(|_| DbError::Poisoned)?;
+        conn.query_row(
+            "SELECT id, op_type, src_path, dst_path, created_at
+             FROM file_op_history WHERE reverted = 0 ORDER BY id DESC LIMIT 1",
+            [],
+            |r| {
+                Ok(FileOpHistoryEntry {
+                    id: r.get(0)?,
+                    op_type: r.get(1)?,
+                    src_path: r.get(2)?,
+                    dst_path: r.get(3)?,
+                    created_at: r.get(4)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(DbError::from)
+    }
+
+    pub fn mark_file_op_reverted(&self, id: i64) -> Result<(), DbError> {
+        let conn = self.conn.lock().map_err(|_| DbError::Poisoned)?;
+        conn.execute(
+            "UPDATE file_op_history SET reverted = 1 WHERE id = ?1",
+            params![id],
+        )?;
+        Ok(())
     }
 }
 

@@ -18,7 +18,8 @@ import {
   CopyPlus,
   Check,
   Archive,
-  Terminal
+  Terminal,
+  FilePlus
 } from 'lucide-react';
 import { FsItem } from '../../types';
 import { isVideoExtension, isArchiveExtension } from '../../utils';
@@ -424,6 +425,21 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             <span className="text-[10px] opacity-60">Alt+Enter</span>
           </button>
 
+          {!item.isDir && (
+            <button
+              onClick={() => {
+                mediaService.openWithDialog(item.fullPath);
+                onClose();
+              }}
+              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white transition-colors group"
+            >
+              <div className="flex items-center gap-2">
+                <ExternalLink className="w-3.5 h-3.5 text-cyan-400 group-hover:text-white" />
+                <span>Open With...</span>
+              </div>
+            </button>
+          )}
+
           {!item.isDir && isArchiveExtension(item.ext) && (
             <button
               onClick={async () => {
@@ -497,6 +513,21 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
                 <span className="font-semibold">New Folder</span>
               </div>
               <span className="text-[10px] opacity-60">Ctrl+Shift+N</span>
+            </button>
+          )}
+          {currentFolderItem && (
+            <button
+              onClick={async () => {
+                onClose();
+                const res = await mediaService.createFile(currentFolderItem.fullPath);
+                if (res.ok) onRefresh?.();
+              }}
+              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--mac-accent)] hover:text-white transition-colors group"
+            >
+              <div className="flex items-center gap-2">
+                <FilePlus className="w-3.5 h-3.5 text-sky-400 group-hover:text-white" />
+                <span>New Text Document</span>
+              </div>
             </button>
           )}
 

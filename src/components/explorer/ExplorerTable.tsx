@@ -7,7 +7,7 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { FsItem } from '../../types';
+import { FsItem, SortField, SortOrder } from '../../types';
 import {
   isPhotoExtension,
   isVideoExtension,
@@ -38,6 +38,9 @@ interface ExplorerTableProps {
   onSpringOpenFolder?: (targetDir: string) => void;
   onHoverStart?: (item: FsItem, rect: DOMRect) => void;
   onHoverEnd?: () => void;
+  sortField?: SortField;
+  sortOrder?: SortOrder;
+  onSetSort?: (field: SortField) => void;
 }
 
 function getItemKind(item: FsItem): string {
@@ -110,7 +113,10 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
   onDropItems,
   onSpringOpenFolder,
   onHoverStart,
-  onHoverEnd
+  onHoverEnd,
+  sortField,
+  sortOrder,
+  onSetSort
 }) => {
   const [tableRenameVal, setTableRenameVal] = useState('');
   const [springHoverPath, setSpringHoverPath] = useState<string | null>(null);
@@ -208,10 +214,15 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
             {/* 1. Name Column */}
             <th
               style={{ width: `${colWidths.name}px` }}
-              className="relative text-left py-2 px-3 font-medium cursor-default"
+              onClick={() => onSetSort?.('name')}
+              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
             >
-              <span>Name</span>
+              <span className="inline-flex items-center gap-1">
+                <span>Name</span>
+                {sortField === 'name' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+              </span>
               <div
+                onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('name', e)}
                 className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
                 title="Drag to resize column"
@@ -221,10 +232,15 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
             {/* 2. Date Modified Column */}
             <th
               style={{ width: `${colWidths.date}px` }}
-              className="relative text-left py-2 px-3 font-medium cursor-default"
+              onClick={() => onSetSort?.('date')}
+              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
             >
-              <span>Date Modified</span>
+              <span className="inline-flex items-center gap-1">
+                <span>Date Modified</span>
+                {sortField === 'date' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+              </span>
               <div
+                onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('date', e)}
                 className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
                 title="Drag to resize column"
@@ -234,10 +250,15 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
             {/* 3. Size Column */}
             <th
               style={{ width: `${colWidths.size}px` }}
-              className="relative text-right py-2 px-3 font-medium cursor-default"
+              onClick={() => onSetSort?.('size')}
+              className="relative text-right py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
             >
-              <span>Size</span>
+              <span className="inline-flex items-center justify-end gap-1">
+                <span>Size</span>
+                {sortField === 'size' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+              </span>
               <div
+                onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('size', e)}
                 className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
                 title="Drag to resize column"
@@ -247,10 +268,15 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
             {/* 4. Kind Column */}
             <th
               style={{ width: `${colWidths.kind}px` }}
-              className="relative text-left py-2 px-3 font-medium cursor-default"
+              onClick={() => onSetSort?.('ext')}
+              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
             >
-              <span>Kind</span>
+              <span className="inline-flex items-center gap-1">
+                <span>Kind</span>
+                {sortField === 'ext' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+              </span>
               <div
+                onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('kind', e)}
                 className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
                 title="Drag to resize column"

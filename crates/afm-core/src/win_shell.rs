@@ -358,3 +358,204 @@ pub fn invoke_quick_look(file_path: &str) -> QuickLookResult {
         error: Some("QuickLook is not installed or running".into()),
     }
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OsClipboardFiles {
+    pub paths: Vec<String>,
+    pub operation: String, // "copy" | "move"
+}
+
+#[cfg(windows)]
+pub fn set_os_clipboard_files(paths: &[String], is_cut: bool) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    };
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE, GMEM_ZEROINIT};
+    use windows::Win32::UI::Shell::DROPFILES;
+
+    if paths.is_empty() {
+        return false;
+    }
+
+    let mut wide_paths: Vec<u16> = Vec::new();
+    for p in paths {
+        wide_paths.extend(std::ffi::OsStr::new(p).encode_wide());
+        wide_paths.push(0);
+    }
+    wide_paths.push(0); // double null terminator
+
+    let drop_header_size = std::mem::size_of::<DROPFILES>();
+    let total_bytes = drop_header_size + wide_paths.len() * 2;
+
+    unsafe {
+        if OpenClipboard(None).is_err() {
+            return false;
+        }
+        let _ = EmptyClipboard();
+
+        let Ok(hmem) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, total_bytes) else {
+            let _ = CloseClipboard();
+            return false;
+        };
+        let ptr = GlobalLock(hmem) as *mut u8;
+        if ptr.is_null() {
+            let _ = CloseClipboard();
+            return false;
+        }
+
+        let df = ptr as *mut DROPFILES;
+        (*df).pFiles = drop_header_size as u32;
+        (*df).fWide = true.into();
+        std::ptr::copy_nonoverlapping(
+            wide_paths.as_ptr() as *const u8,
+            ptr.add(drop_header_size),
+            wide_paths.len() * 2,
+        );
+        let _ = GlobalUnlock(hmem);
+
+        const CF_HDROP_FMT: u32 = 15;
+        let ok = SetClipboardData(CF_HDROP_FMT, HANDLE(hmem.0)).is_ok();
+
+        // Set Preferred DropEffect (1 = COPY, 2 = MOVE)
+        let fmt_name: Vec<u16> = "Preferred DropEffect\0".encode_utf16().collect();
+        let drop_fmt = RegisterClipboardFormatW(PCWSTR(fmt_name.as_ptr()));
+        if drop_fmt != 0 {
+            if let Ok(heff) = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, 4) {
+                let eptr = GlobalLock(heff) as *mut u32;
+                if !eptr.is_null() {
+                    *eptr = if is_cut { 2 } else { 1 };
+                    let _ = GlobalUnlock(heff);
+                    let _ = SetClipboardData(drop_fmt, HANDLE(heff.0));
+                }
+            }
+        }
+
+        let _ = CloseClipboard();
+        ok
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_os_clipboard_files(_paths: &[String], _is_cut: bool) -> bool {
+    false
+}
+
+#[cfg(windows)]
+pub fn get_os_clipboard_files() -> OsClipboardFiles {
+    use windows::core::PCWSTR;
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+        RegisterClipboardFormatW,
+    };
+    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
+
+    const CF_HDROP_FMT: u32 = 15;
+    unsafe {
+        if IsClipboardFormatAvailable(CF_HDROP_FMT).is_err() {
+            return OsClipboardFiles {
+                paths: vec![],
+                operation: "copy".into(),
+            };
+        }
+        if OpenClipboard(None).is_err() {
+            return OsClipboardFiles {
+                paths: vec![],
+                operation: "copy".into(),
+            };
+        }
+
+        let mut paths = Vec::new();
+        if let Ok(handle) = GetClipboardData(CF_HDROP_FMT) {
+            let hdrop = HDROP(handle.0);
+            let count = DragQueryFileW(hdrop, 0xFFFF_FFFF, None);
+            for i in 0..count {
+                let len = DragQueryFileW(hdrop, i, None);
+                if len > 0 {
+                    let mut buf = vec![0u16; (len + 1) as usize];
+                    let copied = DragQueryFileW(hdrop, i, Some(&mut buf));
+                    if copied > 0 {
+                        paths.push(String::from_utf16_lossy(&buf[..copied as usize]));
+                    }
+                }
+            }
+        }
+
+        let mut operation = "copy".to_string();
+        let fmt_name: Vec<u16> = "Preferred DropEffect\0".encode_utf16().collect();
+        let drop_fmt = RegisterClipboardFormatW(PCWSTR(fmt_name.as_ptr()));
+        if drop_fmt != 0 && IsClipboardFormatAvailable(drop_fmt).is_ok() {
+            if let Ok(heff) = GetClipboardData(drop_fmt) {
+                let ptr = GlobalLock(windows::Win32::Foundation::HGLOBAL(heff.0)) as *const u32;
+                if !ptr.is_null() {
+                    if (*ptr & 2) != 0 {
+                        operation = "move".to_string();
+                    }
+                    let _ = GlobalUnlock(windows::Win32::Foundation::HGLOBAL(heff.0));
+                }
+            }
+        }
+
+        let _ = CloseClipboard();
+        OsClipboardFiles { paths, operation }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn get_os_clipboard_files() -> OsClipboardFiles {
+    OsClipboardFiles {
+        paths: vec![],
+        operation: "copy".into(),
+    }
+}
+
+pub fn open_with_dialog(file_path: &str) -> bool {
+    #[cfg(windows)]
+    {
+        return Command::new("rundll32.exe")
+            .args(["shell32.dll,OpenAs_RunDLL", file_path])
+            .spawn()
+            .is_ok();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = file_path;
+        false
+    }
+}
+
+pub fn open_recycle_bin() -> bool {
+    #[cfg(windows)]
+    {
+        return Command::new("explorer.exe")
+            .arg("shell:RecycleBinFolder")
+            .spawn()
+            .is_ok();
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+pub fn empty_recycle_bin() -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        return Command::new("powershell.exe")
+            .args(["-NoProfile", "-Command", "Clear-RecycleBin -Force -ErrorAction SilentlyContinue"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}

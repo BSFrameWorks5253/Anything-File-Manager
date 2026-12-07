@@ -115,6 +115,82 @@ export const mediaService = {
     return api.openInTerminal(dirPath);
   },
 
+  async setOsClipboardFiles(paths: string[], isCut: boolean): Promise<boolean> {
+    const api = getApi() as any;
+    if (!api?.setOsClipboardFiles) return false;
+    return api.setOsClipboardFiles(paths, isCut);
+  },
+
+  async getOsClipboardFiles(): Promise<{ paths: string[]; operation: 'copy' | 'move' }> {
+    const api = getApi() as any;
+    if (!api?.getOsClipboardFiles) return { paths: [], operation: 'copy' };
+    return api.getOsClipboardFiles();
+  },
+
+  async checkPasteConflicts(targetDir: string, sourcePaths: string[]): Promise<string[]> {
+    const api = getApi() as any;
+    if (!api?.checkPasteConflicts) return [];
+    return api.checkPasteConflicts(targetDir, sourcePaths);
+  },
+
+  async clipboardPasteWithOptions(
+    targetDir: string,
+    sourcePaths: string[],
+    operation: 'copy' | 'move',
+    conflictMode: 'rename' | 'overwrite' | 'skip' = 'rename'
+  ): Promise<{ ok: boolean; pastedCount: number; errors?: string[] }> {
+    const api = getApi() as any;
+    if (api?.clipboardPasteWithOptions) {
+      return api.clipboardPasteWithOptions(targetDir, sourcePaths, operation, conflictMode);
+    }
+    if (api?.clipboardPaste) {
+      return api.clipboardPaste(targetDir, sourcePaths, operation);
+    }
+    return { ok: false, pastedCount: 0, errors: ['API unavailable'] };
+  },
+
+  onPasteProgress(cb: (prog: { current: number; total: number; fileName: string; percent: number }) => void): () => void {
+    const api = getApi() as any;
+    if (!api?.onPasteProgress) return () => {};
+    return api.onPasteProgress(cb);
+  },
+
+  async undoLastFileOp(): Promise<{ ok: boolean; opType?: string; error?: string }> {
+    const api = getApi() as any;
+    if (!api?.undoLastFileOp) return { ok: false, error: 'API unavailable' };
+    return api.undoLastFileOp();
+  },
+
+  async openWithDialog(filePath: string): Promise<boolean> {
+    const api = getApi() as any;
+    if (!api?.openWithDialog) return false;
+    return api.openWithDialog(filePath);
+  },
+
+  async openRecycleBin(): Promise<boolean> {
+    const api = getApi() as any;
+    if (!api?.openRecycleBin) return false;
+    return api.openRecycleBin();
+  },
+
+  async emptyRecycleBin(): Promise<boolean> {
+    const api = getApi() as any;
+    if (!api?.emptyRecycleBin) return false;
+    return api.emptyRecycleBin();
+  },
+
+  async getFolderStatsRecursive(folderPath: string): Promise<{ ok: boolean; totalBytes: number; fileCount: number; folderCount: number }> {
+    const api = getApi() as any;
+    if (!api?.getFolderStatsRecursive) return { ok: false, totalBytes: 0, fileCount: 0, folderCount: 0 };
+    return api.getFolderStatsRecursive(folderPath);
+  },
+
+  onExternalFileDrop(cb: (paths: string[]) => void): () => void {
+    const api = getApi() as any;
+    if (!api?.onExternalFileDrop) return () => {};
+    return api.onExternalFileDrop(cb);
+  },
+
   async selectFolder(): Promise<string | null> {
     const api = getApi();
     if (!api?.selectFolder) return null;
