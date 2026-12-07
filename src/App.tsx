@@ -1584,9 +1584,9 @@ export function MainFileManagerApp() {
               )}
             </div>
           ) : viewMode === 'grid' ? (
-            <div className="flex-1 overflow-auto p-4">
+            <div className="flex-1 overflow-hidden flex flex-col">
               {deepSearchResults && (
-                <div className="mb-3 px-3 py-1.5 rounded-xl bg-[var(--mac-accent)]/10 border border-[var(--mac-accent)]/25 flex items-center justify-between text-xs">
+                <div className="mx-4 mt-4 mb-1 px-3 py-1.5 rounded-xl bg-[var(--mac-accent)]/10 border border-[var(--mac-accent)]/25 flex items-center justify-between text-xs">
                   <span className="text-[var(--mac-text-primary)] font-medium">
                     Deep Search: {deepSearchResults.length} matches across subfolders
                   </span>
@@ -1621,7 +1621,7 @@ export function MainFileManagerApp() {
               />
             </div>
           ) : viewMode === 'table' ? (
-            <div className="flex-1 overflow-auto p-4">
+            <div className="flex-1 overflow-hidden p-4">
               <ExplorerTable
                 items={filteredItems}
                 selectedPath={selectedPath}
@@ -1629,6 +1629,8 @@ export function MainFileManagerApp() {
                 sortField={sortField}
                 sortOrder={sortOrder}
                 onSetSort={handleSortToggle}
+                onClearSelection={handleClearSelection}
+                onSelectMultiple={handleSelectMultiple}
                 cutPaths={cutPaths}
                 renamingPath={renamingPath}
                 colorTags={colorTags}

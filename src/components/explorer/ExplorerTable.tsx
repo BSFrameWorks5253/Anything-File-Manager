@@ -19,6 +19,7 @@ import {
 import { mediaService, thumbnailService } from '../../services';
 import { MacFolderIcon, MacDocumentIcon } from '../common/MacIcons';
 import { classifyFolder } from '../../utils/afmTaxonomy';
+import { useMarqueeSelection } from '../../hooks/useMarqueeSelection';
 
 interface ExplorerTableProps {
   items: FsItem[];
@@ -41,6 +42,8 @@ interface ExplorerTableProps {
   sortField?: SortField;
   sortOrder?: SortOrder;
   onSetSort?: (field: SortField) => void;
+  onClearSelection?: () => void;
+  onSelectMultiple?: (paths: string[]) => void;
 }
 
 function getItemKind(item: FsItem): string {
@@ -116,13 +119,21 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
   onHoverEnd,
   sortField,
   sortOrder,
-  onSetSort
+  onSetSort,
+  onClearSelection,
+  onSelectMultiple
 }) => {
   const [tableRenameVal, setTableRenameVal] = useState('');
   const [springHoverPath, setSpringHoverPath] = useState<string | null>(null);
   const tableRenameRef = useRef<HTMLInputElement>(null);
   const springTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const { dragBox, handleMouseDown } = useMarqueeSelection({
+    containerRef: scrollContainerRef,
+    onClearSelection,
+    onSelectMultiple,
+  });
 
   const rowVirtualizer = useVirtualizer({
     count: items.length,
@@ -199,9 +210,26 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
   return (
     <div
       ref={scrollContainerRef}
-      onContextMenu={e => onContextMenu?.(e, null)}
-      className="w-full h-full overflow-auto select-none mac-content transition-colors duration-200"
+      onMouseDown={handleMouseDown}
+      onContextMenu={e => {
+        const targetEl = e.target as HTMLElement | null;
+        if (!targetEl?.closest('[data-item-path]')) {
+          onContextMenu?.(e, null);
+        }
+      }}
+      className="relative w-full h-full overflow-auto select-none mac-content transition-colors duration-200"
     >
+      {dragBox && (
+        <div
+          style={{
+            left: `${Math.min(dragBox.x1, dragBox.x2)}px`,
+            top: `${Math.min(dragBox.y1, dragBox.y2)}px`,
+            width: `${Math.abs(dragBox.x2 - dragBox.x1)}px`,
+            height: `${Math.abs(dragBox.y2 - dragBox.y1)}px`,
+          }}
+          className="absolute z-30 pointer-events-none bg-[var(--mac-accent)]/20 border border-[var(--mac-accent)] rounded"
+        />
+      )}
       <table
         style={{
           width: `${colWidths.name + colWidths.date + colWidths.size + colWidths.kind}px`,
@@ -305,6 +333,7 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
             return (
               <tr
                 key={item.fullPath}
+                data-item-path={item.fullPath}
                 draggable={!isRenaming}
                 onDragStart={e => {
                   const paths = selectedPaths && selectedPaths.has(item.fullPath)

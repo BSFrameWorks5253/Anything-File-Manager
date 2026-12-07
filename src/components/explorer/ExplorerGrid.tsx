@@ -4,6 +4,7 @@ import { FsItem } from '../../types';
 import { ThumbnailCard } from './ThumbnailCard';
 import { mediaService } from '../../services';
 import { isPhotoExtension, isRawExtension } from '../../utils';
+import { useMarqueeSelection } from '../../hooks/useMarqueeSelection';
 
 interface ExplorerGridProps {
   items: FsItem[];
@@ -73,10 +74,14 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(1024);
-  const [dragBox, setDragBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
   const requestedPathsRef = useRef<Set<string>>(new Set());
-  const isDragging = useRef(false);
+
+  const { dragBox, handleMouseDown } = useMarqueeSelection({
+    containerRef,
+    onClearSelection,
+    onSelectMultiple,
+  });
 
   useEffect(() => {
     requestedPathsRef.current.clear();
@@ -104,60 +109,6 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
     estimateSize: () => estimatedRowHeight,
     overscan: 4,
   });
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.target !== containerRef.current || e.button !== 0) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const startX = e.clientX - rect.left + containerRef.current.scrollLeft;
-    const startY = e.clientY - rect.top + containerRef.current.scrollTop;
-
-    isDragging.current = true;
-    setDragBox({ x1: startX, y1: startY, x2: startX, y2: startY });
-    if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
-      onClearSelection?.();
-    }
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging.current || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const currentX = e.clientX - rect.left + containerRef.current.scrollLeft;
-    const currentY = e.clientY - rect.top + containerRef.current.scrollTop;
-
-    setDragBox(prev => (prev ? { ...prev, x2: currentX, y2: currentY } : null));
-
-    if (dragBox && onSelectMultiple) {
-      const boxX1 = Math.min(dragBox.x1, currentX);
-      const boxX2 = Math.max(dragBox.x1, currentX);
-      const boxY1 = Math.min(dragBox.y1, currentY);
-      const boxY2 = Math.max(dragBox.y1, currentY);
-
-      if (Math.abs(currentX - dragBox.x1) > 3 || Math.abs(currentY - dragBox.y1) > 3) {
-        const cardEls = containerRef.current.querySelectorAll<HTMLElement>('[data-item-path]');
-        const matched: string[] = [];
-        cardEls.forEach(el => {
-          const elRect = el.getBoundingClientRect();
-          const cLeft = elRect.left - rect.left + containerRef.current!.scrollLeft;
-          const cTop = elRect.top - rect.top + containerRef.current!.scrollTop;
-          const cRight = cLeft + elRect.width;
-          const cBottom = cTop + elRect.height;
-
-          if (boxX1 <= cRight && boxX2 >= cLeft && boxY1 <= cBottom && boxY2 >= cTop) {
-            const p = el.getAttribute('data-item-path');
-            if (p) matched.push(p);
-          }
-        });
-        onSelectMultiple(matched);
-      }
-    }
-  };
-
-  const handleMouseUp = () => {
-    if (isDragging.current) {
-      isDragging.current = false;
-      setDragBox(null);
-    }
-  };
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const visibleRangeKey =
@@ -209,10 +160,9 @@ export const ExplorerGrid: React.FC<ExplorerGridProps> = ({
     <div
       ref={containerRef}
       onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
       onContextMenu={e => {
-        if (e.target === containerRef.current) {
+        const targetEl = e.target as HTMLElement | null;
+        if (!targetEl?.closest('[data-item-path]')) {
           e.preventDefault();
           onContextMenu?.(e, null);
         }
