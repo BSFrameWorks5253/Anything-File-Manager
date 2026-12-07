@@ -105,11 +105,6 @@ export const ExplorerSidebar: React.FC<ExplorerSidebarProps> = ({
 
     if (springHoverPath !== fullPath) {
       setSpringHoverPath(fullPath);
-      if (springTimerRef.current) clearTimeout(springTimerRef.current);
-      springTimerRef.current = setTimeout(() => {
-        onSelectPath(fullPath);
-        setSpringHoverPath(null);
-      }, 500);
     }
   };
 

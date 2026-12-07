@@ -350,12 +350,6 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
                   e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move';
                   if (springHoverPath !== item.fullPath) {
                     setSpringHoverPath(item.fullPath);
-                    if (springTimerRef.current) clearTimeout(springTimerRef.current);
-                    springTimerRef.current = setTimeout(() => {
-                      if (onSpringOpenFolder) onSpringOpenFolder(item.fullPath);
-                      else onOpenItem(item);
-                      setSpringHoverPath(null);
-                    }, 500);
                   }
                 }}
                 onDragLeave={e => {

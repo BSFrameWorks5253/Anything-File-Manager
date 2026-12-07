@@ -217,12 +217,6 @@ export const ThumbnailCard: React.FC<ThumbnailCardProps> = ({
 
     if (!isSpringTarget) {
       setIsSpringTarget(true);
-      if (springTimerRef.current) clearTimeout(springTimerRef.current);
-      springTimerRef.current = setTimeout(() => {
-        if (onSpringOpen) onSpringOpen(item.fullPath);
-        else onOpen();
-        setIsSpringTarget(false);
-      }, 500);
     }
   };
 
