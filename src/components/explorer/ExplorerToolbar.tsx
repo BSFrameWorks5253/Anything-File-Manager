@@ -616,13 +616,13 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
 
         {/* Inspector Toggle */}
         <button
-          onClick={() => (onOpenProperties ? onOpenProperties() : onToggleInspector())}
+          onClick={onToggleInspector}
           className={`p-1.5 h-8 w-8 flex items-center justify-center rounded-xl border transition-all ${
             isInspectorOpen
               ? 'bg-[var(--mac-accent)] text-white border-[var(--mac-accent)] shadow-sm'
               : 'border-[var(--mac-border-subtle)] bg-black/[0.04] dark:bg-white/[0.04] text-[var(--mac-text-secondary)] hover:text-[var(--mac-text-primary)]'
           }`}
-          title="Inspector / Properties (Ctrl+I)"
+          title="Toggle Info / Inspector Column (Ctrl+I)"
         >
           <Info className="w-3.5 h-3.5" />
         </button>

@@ -766,7 +766,7 @@ export function MainFileManagerApp() {
     const startX = e.clientX;
     const startW = inspectorWidth;
     const onMouseMove = (ev: MouseEvent) => {
-      const newW = Math.max(240, Math.min(600, startW - (ev.clientX - startX)));
+      const newW = Math.max(240, Math.min(600, startW + (ev.clientX - startX)));
       setInspectorWidth(newW);
     };
     const onMouseUp = () => {
@@ -1354,6 +1354,25 @@ export function MainFileManagerApp() {
           </>
         )}
 
+        {/* Collapsible Left-Side Inspector / Info Column */}
+        {isInspectorOpen && (
+          <>
+            <ExplorerInspector
+              item={selectedItem}
+              currentPath={currentPath}
+              width={inspectorWidth}
+              onClose={handleCloseInspector}
+              onOpenViewer={handleOpenSeparately}
+              onQuickLook={handleQuickLook}
+            />
+            <div
+              onMouseDown={startInspectorResize}
+              className="w-1 hover:w-1.5 rounded-full bg-transparent hover:bg-[var(--mac-accent)]/60 active:bg-[var(--mac-accent)] cursor-col-resize z-20 flex-shrink-0 transition-all"
+              title="Drag to resize inspector column"
+            />
+          </>
+        )}
+
         {/* Content Island — Switchable between Grid, Table, Columns & Gallery */}
         <div
           onContextMenu={e => handleContextMenu(e, null)}
@@ -1681,27 +1700,6 @@ export function MainFileManagerApp() {
             </div>
           )}
         </div>
-
-        {/* Resizable Divider between Main Content and Inspector */}
-        {isInspectorOpen && (
-          <div
-            onMouseDown={startInspectorResize}
-            className="w-1 hover:w-1.5 rounded-full bg-transparent hover:bg-[var(--mac-accent)]/60 active:bg-[var(--mac-accent)] cursor-col-resize z-20 flex-shrink-0 transition-all"
-            title="Drag to resize inspector panel"
-          />
-        )}
-
-        {/* Collapsible Right Inspector / Details Pane */}
-        {isInspectorOpen && (
-          <ExplorerInspector
-            item={selectedItem}
-            currentPath={currentPath}
-            width={inspectorWidth}
-            onClose={handleCloseInspector}
-            onOpenViewer={handleOpenSeparately}
-            onQuickLook={handleQuickLook}
-          />
-        )}
       </div>
 
       {/* Windows / macOS Explorer Right-Click Context Menu */}

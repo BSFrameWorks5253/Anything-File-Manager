@@ -48,15 +48,25 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
   const [thumb, setThumb] = useState<string | null>(null);
   const [duration, setDuration] = useState<number>(0);
   const [imgError, setImgError] = useState(false);
+  const [docContent, setDocContent] = useState<string | null>(null);
+  const [docLoading, setDocLoading] = useState(false);
+  const [docTruncated, setDocTruncated] = useState(false);
 
   useEffect(() => {
     if (!item) return;
+    let cancelled = false;
     setThumb(null);
     setDuration(0);
     setImgError(false);
+    setDocContent(null);
+    setDocLoading(false);
+    setDocTruncated(false);
 
+    const ext = (item.ext || '').toLowerCase();
     const isVid = isVideoExtension(item.ext);
     const isRaw = isRawExtension(item.ext);
+    const isPhoto = isPhotoExtension(item.ext);
+
     if (isVid || isRaw) {
       const cached = thumbnailService.getCached(item.fullPath);
       if (cached && cached.thumb) {
@@ -64,21 +74,66 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
         setDuration(cached.duration);
       } else {
         thumbnailService.extractVideoThumbnail(item.fullPath).then(res => {
-          if (res && res.thumb) {
+          if (!cancelled && res && res.thumb) {
             setThumb(res.thumb);
             setDuration(res.duration);
           }
         });
         if (isRaw) {
           mediaService.readImageBase64(item.fullPath).then(res => {
-            if (res.ok && res.dataUrl) {
+            if (!cancelled && res.ok && res.dataUrl) {
               setThumb(res.dataUrl);
             }
           });
         }
       }
+    } else if (!item.isDir && !isPhoto && ext !== 'pdf') {
+      const officeExts = new Set(['docx', 'doc', 'xlsx', 'xls', 'pptx', 'rtf', 'odt']);
+      const binarySkipExts = new Set([
+        'exe', 'dll', 'bin', 'iso', 'zip', 'rar', '7z', 'tar', 'gz', 'lnk', 'url',
+        'psd', 'psb', 'prproj', 'aep', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a'
+      ]);
+
+      if (officeExts.has(ext)) {
+        setDocLoading(true);
+        mediaService
+          .readDocPreview(item.fullPath)
+          .then(res => {
+            if (cancelled) return;
+            if (res.ok && typeof res.content === 'string' && res.content.trim().length > 0) {
+              setDocContent(res.content);
+              setDocTruncated(Boolean(res.isTruncated));
+            }
+            setDocLoading(false);
+          })
+          .catch(() => {
+            if (!cancelled) setDocLoading(false);
+          });
+      } else if (!binarySkipExts.has(ext)) {
+        setDocLoading(true);
+        mediaService
+          .readTextFile(item.fullPath, 16384)
+          .then(res => {
+            if (cancelled) return;
+            if (res.ok && typeof res.content === 'string') {
+              // Skip if content appears to contain null bytes (binary)
+              if (!res.content.includes('\0')) {
+                setDocContent(res.content);
+                setDocTruncated(Boolean(res.isTruncated));
+              }
+            }
+            setDocLoading(false);
+          })
+          .catch(() => {
+            if (!cancelled) setDocLoading(false);
+          });
+      }
     }
-  }, [item?.fullPath, item?.ext]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.fullPath, item?.ext, item?.isDir]);
 
   // When a folder is selected or no item is selected (fallback to current opened directory)
   if (!item && currentPath) {
@@ -214,7 +269,11 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
       ) : (
         <>
           {/* Large Preview Canvas */}
-      <div className="relative aspect-video w-full bg-black flex items-center justify-center overflow-hidden border-b border-white/10">
+      <div className={`relative w-full bg-black flex items-center justify-center overflow-hidden border-b border-white/10 ${
+        !isRaw && !isPhoto && !isVideo && !item.isDir && ((item.ext || '').toLowerCase() === 'pdf' || docContent || docLoading)
+          ? 'h-64'
+          : 'aspect-video'
+      }`}>
         {isRaw ? (
           thumb ? (
             <img
@@ -254,6 +313,28 @@ export const ExplorerInspector: React.FC<ExplorerInspectorProps> = ({
           )
         ) : item.isDir ? (
           <MacFolderIcon size={84} />
+        ) : (item.ext || '').toLowerCase() === 'pdf' ? (
+          <iframe
+            src={mediaService.toLocalResourceUrl(item.fullPath)}
+            title={item.name}
+            className="w-full h-full bg-white"
+          />
+        ) : docLoading ? (
+          <div className="flex flex-col items-center justify-center text-[var(--mac-text-muted)] gap-2">
+            <FileCode className="w-8 h-8 opacity-60 animate-pulse" />
+            <span className="text-[11px]">Loading document preview...</span>
+          </div>
+        ) : docContent !== null ? (
+          <div className="w-full h-full overflow-auto bg-[#0d1117] text-slate-200 p-3 text-left select-text">
+            <pre className="text-[11px] leading-relaxed font-mono whitespace-pre-wrap break-words">
+              {docContent || '(Empty file)'}
+            </pre>
+            {docTruncated && (
+              <div className="mt-2 pt-1.5 border-t border-white/10 text-[10px] text-amber-300 font-sans">
+                Preview truncated — press Space for full Quick Look
+              </div>
+            )}
+          </div>
         ) : (
           <MacDocumentIcon size={76} ext={item.ext} />
         )}
