@@ -39,6 +39,7 @@ import { ViewMode, SortField, SortOrder } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
 import { mediaService } from '../../services';
 import { MacFolderIcon } from '../common/MacIcons';
+import { AfmLogo } from '../common/AfmLogo';
 
 interface ExplorerToolbarProps {
   canGoBack: boolean;
@@ -212,8 +213,15 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
       data-tauri-drag-region
       className="flex items-center justify-between px-3 py-2 rounded-2xl afm-capsule select-none transition-colors duration-200 z-30 gap-2"
     >
-      {/* ── Left: Rail Toggle + Kinetic Nav Cluster ── */}
+      {/* ── Left: App Logo + Rail Toggle + Kinetic Nav Cluster ── */}
       <div className="flex items-center gap-2 flex-shrink-0">
+        <button
+          onClick={onGoHome}
+          className="p-0.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          title="Anything File Manager — Go Home"
+        >
+          <AfmLogo size={26} />
+        </button>
         {onToggleSidebar && (
           <button
             onClick={onToggleSidebar}

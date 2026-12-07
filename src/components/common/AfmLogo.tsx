@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 interface AfmLogoProps {
   size?: number;
@@ -11,10 +11,18 @@ export const AfmLogo: React.FC<AfmLogoProps> = ({
   size = 28,
   isOpen = true,
   className = '',
-  showTitle = false
+  showTitle = false,
 }) => {
   const [hovered, setHovered] = useState(false);
   const activeOpen = hovered ? !isOpen : isOpen;
+  const uid = useId().replace(/:/g, '');
+
+  const bgId = `afm-bg-${uid}`;
+  const backId = `afm-back-${uid}`;
+  const frontId = `afm-front-${uid}`;
+  const glossId = `afm-gloss-${uid}`;
+  const docId = `afm-doc-${uid}`;
+  const badgeId = `afm-badge-${uid}`;
 
   return (
     <div className={`flex items-center gap-2 select-none ${className}`}>
@@ -31,107 +39,115 @@ export const AfmLogo: React.FC<AfmLogoProps> = ({
           height={size}
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="drop-shadow-md transition-all duration-300"
+          className="drop-shadow-sm transition-all duration-300"
         >
           <defs>
-            <linearGradient id="logoAquaBack" x1="512" y1="140" x2="512" y2="880" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#1E88E5"/>
-              <stop offset="35%" stopColor="#1565C0"/>
-              <stop offset="75%" stopColor="#0D47A1"/>
-              <stop offset="100%" stopColor="#0A2472"/>
+            <linearGradient id={bgId} x1="160" y1="80" x2="864" y2="944" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1B2A4A" />
+              <stop offset="55%" stopColor="#0F172A" />
+              <stop offset="100%" stopColor="#090D1A" />
             </linearGradient>
 
-            <linearGradient id="logoAquaRim" x1="200" y1="160" x2="800" y2="160" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#90CAF9" stopOpacity="0.8"/>
-              <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.95"/>
-              <stop offset="100%" stopColor="#90CAF9" stopOpacity="0.7"/>
+            <linearGradient id={backId} x1="512" y1="180" x2="512" y2="830" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#2563EB" />
+              <stop offset="100%" stopColor="#1D4ED8" />
             </linearGradient>
 
-            <linearGradient id="logoAquaFront" x1="512" y1="360" x2="512" y2="920" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#42A5F5"/>
-              <stop offset="25%" stopColor="#2196F3"/>
-              <stop offset="65%" stopColor="#1976D2"/>
-              <stop offset="100%" stopColor="#0D47A1"/>
+            <linearGradient id={frontId} x1="512" y1="360" x2="512" y2="860" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#60A5FA" />
+              <stop offset="40%" stopColor="#3B82F6" />
+              <stop offset="100%" stopColor="#1D4ED8" />
             </linearGradient>
 
-            <linearGradient id="logoFrontGloss" x1="140" y1="380" x2="880" y2="380" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.3"/>
-              <stop offset="30%" stopColor="#FFFFFF" stopOpacity="0.95"/>
-              <stop offset="70%" stopColor="#FFFFFF" stopOpacity="0.9"/>
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.3"/>
+            <linearGradient id={glossId} x1="180" y1="380" x2="844" y2="380" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.2" />
+              <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.2" />
             </linearGradient>
 
-            <linearGradient id="logoDocGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF"/>
-              <stop offset="100%" stopColor="#F1F5F9"/>
+            <linearGradient id={docId} x1="240" y1="240" x2="780" y2="620" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#E2E8F0" />
+            </linearGradient>
+
+            <linearGradient id={badgeId} x1="512" y1="500" x2="512" y2="740" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#172554" stopOpacity="0.96" />
             </linearGradient>
           </defs>
 
-          {/* Folder Back Plate */}
-          <path
-            d="M 180 200 C 180 156 216 120 260 120 H 430 C 464 120 496 138 518 168 L 570 240 H 844 C 888 240 924 276 924 320 V 800 C 924 844 888 880 844 880 H 180 C 136 880 100 844 100 800 V 280 C 100 236 136 200 180 200 Z"
-            fill="url(#logoAquaBack)"
-            stroke="#0A3875"
-            strokeWidth="6"
+          {/* Rounded Squircle App Backdrop */}
+          <rect
+            x="48"
+            y="48"
+            width="928"
+            height="928"
+            rx="220"
+            fill={`url(#${bgId})`}
+            stroke="rgba(148, 163, 184, 0.25)"
+            strokeWidth="12"
           />
+
+          {/* Folder Back Tab & Plate */}
           <path
-            d="M 260 125 H 428 C 460 125 490 142 512 170 L 564 242"
-            stroke="url(#logoAquaRim)"
-            strokeWidth="8"
+            d="M 210 210 H 390 C 420 210 444 226 462 252 L 494 296 H 814 C 846 296 872 322 872 354 V 786 C 872 822 844 850 808 850 H 216 C 180 850 152 822 152 786 V 268 C 152 236 178 210 210 210 Z"
+            fill={`url(#${backId})`}
+          />
+
+          {/* Peeking Document Sheet (Open State) */}
+          {activeOpen && (
+            <g>
+              <rect
+                x="208"
+                y="264"
+                width="608"
+                height="320"
+                rx="36"
+                fill={`url(#${docId})`}
+              />
+              <rect x="256" y="316" width="248" height="22" rx="11" fill="#60A5FA" />
+              <rect x="256" y="358" width="168" height="18" rx="9" fill="#94A3B8" opacity="0.65" />
+            </g>
+          )}
+
+          {/* Folder Front Flap */}
+          <path
+            d={
+              activeOpen
+                ? 'M 176 410 H 848 C 876 410 896 434 892 462 L 866 792 C 862 826 836 850 802 850 H 222 C 188 850 162 826 158 792 L 132 462 C 128 434 148 410 176 410 Z'
+                : 'M 190 364 H 834 C 858 364 876 382 876 406 V 792 C 876 824 850 850 818 850 H 206 C 174 850 148 824 148 792 V 406 C 148 382 166 364 190 364 Z'
+            }
+            fill={`url(#${frontId})`}
+          />
+
+          {/* Top Edge Specular Highlight */}
+          <path
+            d={activeOpen ? 'M 192 418 H 832' : 'M 204 372 H 820'}
+            stroke={`url(#${glossId})`}
+            strokeWidth="10"
             strokeLinecap="round"
           />
 
-          {activeOpen ? (
-            <>
-              <rect x="110" y="240" width="804" height="380" fill="#061A3A" opacity="0.7"/>
-
-              <g transform="rotate(-3 512 380)">
-                <path
-                  d="M 240 130 H 640 L 770 260 V 680 C 770 702 752 720 730 720 H 240 C 218 720 200 702 200 680 V 170 C 200 148 218 130 240 130 Z"
-                  fill="url(#logoDocGrad)"
-                  stroke="#CBD5E1"
-                  strokeWidth="4"
-                />
-                <path d="M 640 130 V 246 C 640 260 652 270 666 270 H 770 Z" fill="#94A3B8"/>
-                <rect x="250" y="270" width="460" height="16" rx="8" fill="#1E88E5" opacity="0.8"/>
-                <rect x="250" y="304" width="380" height="14" rx="7" fill="#64B5F6" opacity="0.6"/>
-              </g>
-
-              <path
-                d="M 136 470 C 136 444 158 424 192 424 H 832 C 866 424 888 444 888 470 L 924 790 C 928 844 892 880 844 880 H 180 C 132 880 96 844 100 790 Z"
-                fill="url(#logoAquaFront)"
-                stroke="#0A3875"
-                strokeWidth="7"
-              />
-              <path d="M 190 428 H 834" stroke="url(#logoFrontGloss)" strokeWidth="10" strokeLinecap="round"/>
-
-              {/* Apple Finder Face Emblem */}
-              <g opacity="0.85">
-                <rect x="460" y="580" width="10" height="28" rx="5" fill="#FFFFFF"/>
-                <rect x="554" y="580" width="10" height="28" rx="5" fill="#FFFFFF"/>
-                <rect x="508" y="570" width="8" height="84" rx="4" fill="#FFFFFF" opacity="0.8"/>
-                <path d="M 450 670 Q 512 730 574 670" stroke="#FFFFFF" strokeWidth="8" strokeLinecap="round" fill="none"/>
-              </g>
-            </>
-          ) : (
-            <>
-              <path
-                d="M 180 360 H 844 C 888 360 924 396 924 440 V 800 C 924 844 888 880 844 880 H 180 C 136 880 100 844 100 800 V 440 C 100 396 136 360 180 360 Z"
-                fill="url(#logoAquaFront)"
-                stroke="#0A3875"
-                strokeWidth="7"
-              />
-              <path d="M 180 364 H 844" stroke="url(#logoFrontGloss)" strokeWidth="10" strokeLinecap="round"/>
-
-              {/* Apple Finder Face Emblem */}
-              <g opacity="0.85">
-                <rect x="460" y="520" width="10" height="28" rx="5" fill="#FFFFFF"/>
-                <rect x="554" y="520" width="10" height="28" rx="5" fill="#FFFFFF"/>
-                <rect x="508" y="510" width="8" height="84" rx="4" fill="#FFFFFF" opacity="0.8"/>
-                <path d="M 450 610 Q 512 670 574 610" stroke="#FFFFFF" strokeWidth="8" strokeLinecap="round" fill="none"/>
-              </g>
-            </>
-          )}
+          {/* Centered Media Play Emblem */}
+          <circle
+            cx="512"
+            cy={activeOpen ? 630 : 608}
+            r="116"
+            fill={`url(#${badgeId})`}
+            stroke="rgba(255,255,255,0.45)"
+            strokeWidth="10"
+          />
+          <path
+            d={
+              activeOpen
+                ? 'M 476 574 L 574 630 L 476 686 Z'
+                : 'M 476 552 L 574 608 L 476 664 Z'
+            }
+            fill="#FFFFFF"
+            stroke="#FFFFFF"
+            strokeWidth="10"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
 
