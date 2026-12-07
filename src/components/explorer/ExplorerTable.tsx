@@ -214,6 +214,56 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
     window.addEventListener('mouseup', onMouseUp);
   };
 
+  const autoFitColumn = (colKey: keyof typeof colWidths) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const headerFont = '500 12px Inter, system-ui, -apple-system, sans-serif';
+    const bodyFont = '400 12px Inter, system-ui, -apple-system, sans-serif';
+    const monoFont = '400 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+
+    const measure = (text: string, font: string) => {
+      if (!ctx) return text.length * 7.5;
+      ctx.font = font;
+      return ctx.measureText(text).width;
+    };
+
+    let maxW = 0;
+    const sample = items.length > 2000 ? items.slice(0, 2000) : items;
+
+    if (colKey === 'name') {
+      maxW = measure('Name', headerFont) + 44;
+      for (const it of sample) {
+        const w = measure(it.name, bodyFont) + 76; // icon + tag dot + padding
+        if (w > maxW) maxW = w;
+      }
+      maxW = Math.max(200, Math.min(900, Math.ceil(maxW)));
+    } else if (colKey === 'date') {
+      maxW = measure('Date Modified', headerFont) + 44;
+      for (const it of sample) {
+        const w = measure(formatDate(it.mtime), monoFont) + 32;
+        if (w > maxW) maxW = w;
+      }
+      maxW = Math.max(120, Math.min(360, Math.ceil(maxW)));
+    } else if (colKey === 'size') {
+      maxW = measure('Size', headerFont) + 44;
+      for (const it of sample) {
+        const label = it.isDir ? '—' : formatBytes(it.size);
+        const w = measure(label, monoFont) + 32;
+        if (w > maxW) maxW = w;
+      }
+      maxW = Math.max(90, Math.min(260, Math.ceil(maxW)));
+    } else if (colKey === 'kind') {
+      maxW = measure('Kind', headerFont) + 44;
+      for (const it of sample) {
+        const w = measure(getItemKind(it), bodyFont) + 32;
+        if (w > maxW) maxW = w;
+      }
+      maxW = Math.max(100, Math.min(360, Math.ceil(maxW)));
+    }
+
+    setColWidths(prev => ({ ...prev, [colKey]: maxW }));
+  };
+
   return (
     <div
       ref={scrollContainerRef}
@@ -262,9 +312,13 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
               </span>
               <div
                 onClick={e => e.stopPropagation()}
+                onDoubleClick={e => {
+                  e.stopPropagation();
+                  autoFitColumn('name');
+                }}
                 onMouseDown={e => startColResize('name', e)}
                 className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
-                title="Drag to resize Name column"
+                title="Drag to resize or double-click to auto-fit Name"
               >
                 <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
               </div>
@@ -281,9 +335,13 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
               </span>
               <div
                 onClick={e => e.stopPropagation()}
+                onDoubleClick={e => {
+                  e.stopPropagation();
+                  autoFitColumn('date');
+                }}
                 onMouseDown={e => startColResize('date', e)}
                 className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
-                title="Drag to resize Date Modified column"
+                title="Drag to resize or double-click to auto-fit Date Modified"
               >
                 <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
               </div>
@@ -300,9 +358,13 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
               </span>
               <div
                 onClick={e => e.stopPropagation()}
+                onDoubleClick={e => {
+                  e.stopPropagation();
+                  autoFitColumn('size');
+                }}
                 onMouseDown={e => startColResize('size', e)}
                 className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
-                title="Drag to resize Size column"
+                title="Drag to resize or double-click to auto-fit Size"
               >
                 <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
               </div>
@@ -319,9 +381,13 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
               </span>
               <div
                 onClick={e => e.stopPropagation()}
+                onDoubleClick={e => {
+                  e.stopPropagation();
+                  autoFitColumn('kind');
+                }}
                 onMouseDown={e => startColResize('kind', e)}
                 className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
-                title="Drag to resize Kind column"
+                title="Drag to resize or double-click to auto-fit Kind"
               >
                 <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
               </div>
