@@ -169,13 +169,20 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
     }
   }, [renamingPath, items]);
 
-  // Authentic macOS Finder List View Column Widths
-  const [colWidths, setColWidths] = useState({
-    name: 420,
-    date: 190,
-    size: 130,
-    kind: 180
+  // Authentic macOS Finder List View Column Widths (persisted)
+  const [colWidths, setColWidths] = useState<{ name: number; date: number; size: number; kind: number }>(() => {
+    try {
+      const saved = localStorage.getItem('afm_table_col_widths');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return { name: 420, date: 190, size: 130, kind: 180 };
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('afm_table_col_widths', JSON.stringify(colWidths));
+    } catch {}
+  }, [colWidths]);
 
   const resizingCol = useRef<string | null>(null);
   const startX = useRef<number>(0);
@@ -233,82 +240,91 @@ export const ExplorerTable: React.FC<ExplorerTableProps> = ({
       <table
         style={{
           width: `${colWidths.name + colWidths.date + colWidths.size + colWidths.kind}px`,
-          minWidth: '100%'
         }}
         className="text-sm border-collapse table-fixed"
       >
+        <colgroup>
+          <col style={{ width: `${colWidths.name}px` }} />
+          <col style={{ width: `${colWidths.date}px` }} />
+          <col style={{ width: `${colWidths.size}px` }} />
+          <col style={{ width: `${colWidths.kind}px` }} />
+        </colgroup>
         <thead className="sticky top-0 z-10 backdrop-blur-md">
           <tr className="text-xs text-[var(--mac-text-muted)] border-b border-[var(--mac-border)] mac-header select-none">
             {/* 1. Name Column */}
             <th
-              style={{ width: `${colWidths.name}px` }}
               onClick={() => onSetSort?.('name')}
-              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
+              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)] select-none"
             >
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1 truncate">
                 <span>Name</span>
                 {sortField === 'name' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
               </span>
               <div
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('name', e)}
-                className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
-                title="Drag to resize column"
-              />
+                className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
+                title="Drag to resize Name column"
+              >
+                <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
+              </div>
             </th>
 
             {/* 2. Date Modified Column */}
             <th
-              style={{ width: `${colWidths.date}px` }}
               onClick={() => onSetSort?.('date')}
-              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
+              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)] select-none"
             >
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1 truncate">
                 <span>Date Modified</span>
                 {sortField === 'date' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
               </span>
               <div
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('date', e)}
-                className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
-                title="Drag to resize column"
-              />
+                className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
+                title="Drag to resize Date Modified column"
+              >
+                <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
+              </div>
             </th>
 
             {/* 3. Size Column */}
             <th
-              style={{ width: `${colWidths.size}px` }}
               onClick={() => onSetSort?.('size')}
-              className="relative text-right py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
+              className="relative text-right py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)] select-none"
             >
-              <span className="inline-flex items-center justify-end gap-1">
+              <span className="inline-flex items-center justify-end gap-1 truncate">
                 <span>Size</span>
                 {sortField === 'size' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
               </span>
               <div
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('size', e)}
-                className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
-                title="Drag to resize column"
-              />
+                className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
+                title="Drag to resize Size column"
+              >
+                <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
+              </div>
             </th>
 
             {/* 4. Kind Column */}
             <th
-              style={{ width: `${colWidths.kind}px` }}
               onClick={() => onSetSort?.('ext')}
-              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)]"
+              className="relative text-left py-2 px-3 font-medium cursor-pointer hover:text-[var(--mac-text-primary)] select-none"
             >
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1 truncate">
                 <span>Kind</span>
                 {sortField === 'ext' && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
               </span>
               <div
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => startColResize('kind', e)}
-                className="absolute right-0 top-0 w-2 h-full cursor-col-resize hover:bg-[#007AFF] transition-colors"
-                title="Drag to resize column"
-              />
+                className="group/resizer absolute right-0 top-0 w-3 h-full cursor-col-resize flex items-center justify-end z-20"
+                title="Drag to resize Kind column"
+              >
+                <span className="w-px h-4 bg-[var(--mac-border)] group-hover/resizer:w-0.5 group-hover/resizer:h-full group-hover/resizer:bg-[#007AFF] transition-all" />
+              </div>
             </th>
           </tr>
         </thead>
