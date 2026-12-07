@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { ChevronRight, HardDrive, Copy, Check, LayoutGrid, List, Columns, SquareCode } from 'lucide-react';
+import { ChevronRight, HardDrive, Copy, Check, LayoutGrid, List, Columns } from 'lucide-react';
 import { MacFolderIcon } from '../common/MacIcons';
 import { classifyFolder } from '../../utils/afmTaxonomy';
 import { mediaService } from '../../services';
@@ -188,8 +188,7 @@ export const ExplorerPathBar: React.FC<ExplorerPathBarProps> = ({
             {[
               { id: 'grid' as ViewMode, icon: LayoutGrid, title: 'Grid (Ctrl+1)' },
               { id: 'table' as ViewMode, icon: List, title: 'Table (Ctrl+2)' },
-              { id: 'columns' as ViewMode, icon: Columns, title: 'Columns (Ctrl+3)' },
-              { id: 'gallery' as ViewMode, icon: SquareCode, title: 'Gallery (Ctrl+4)' }
+              { id: 'columns' as ViewMode, icon: Columns, title: 'Columns (Ctrl+3)' }
             ].map(v => {
               const Icon = v.icon;
               const active = viewMode === v.id;
