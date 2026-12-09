@@ -21,6 +21,7 @@ import {
 } from '../../utils';
 import { mediaService, thumbnailService } from '../../services';
 import { MacFolderIcon, MacDocumentIcon } from '../common/MacIcons';
+import { DocumentPreviewBox, isPreviewableDocument } from '../common/DocumentPreviewBox';
 import { useMarqueeSelection } from '../../hooks/useMarqueeSelection';
 
 interface ColumnLevel {
@@ -392,11 +393,18 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
   const [previewThumb, setPreviewThumb] = useState<string | null>(null);
   const [previewDuration, setPreviewDuration] = useState<number>(0);
 
-  // Per-column resizable widths (default: 340px for comfortable reading of camera filenames)
+  // Per-column resizable widths (default: 260px so multiple columns + preview fit cleanly)
   const [columnWidths, setColumnWidths] = useState<Record<number, number>>({});
   const resizingCol = useRef<number | null>(null);
   const startX = useRef<number>(0);
   const startWidth = useRef<number>(0);
+  const columnsContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = columnsContainerRef.current;
+    if (!el) return;
+    el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' });
+  }, [columns.length, previewItem?.fullPath]);
 
   // Initialize first column
   useEffect(() => {
@@ -481,7 +489,7 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
     e.stopPropagation();
     resizingCol.current = colIdx;
     startX.current = e.clientX;
-    startWidth.current = columnWidths[colIdx] || 340;
+    startWidth.current = columnWidths[colIdx] || 260;
 
     const onMouseMove = (ev: MouseEvent) => {
       if (resizingCol.current === null) return;
@@ -501,17 +509,20 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
   };
 
   const handleDoubleDividerClick = (colIdx: number) => {
-    // Toggle between default 340px and wide 480px on double-click
+    // Toggle between default 260px and wide 420px on double-click
     setColumnWidths(prev => ({
       ...prev,
-      [colIdx]: (prev[colIdx] || 340) > 360 ? 300 : 480
+      [colIdx]: (prev[colIdx] || 260) > 320 ? 260 : 420
     }));
   };
 
   return (
-    <div className="flex h-full overflow-x-auto no-scrollbar mac-content select-none transition-colors duration-200">
+    <div
+      ref={columnsContainerRef}
+      className="flex h-full overflow-x-auto mac-content select-none transition-colors duration-200"
+    >
       {columns.map((col, colIdx) => {
-        const width = columnWidths[colIdx] || 340;
+        const width = columnWidths[colIdx] || 260;
 
         return (
           <div
@@ -560,7 +571,7 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
 
       {/* ── macOS Finder Style Preview Column (When file selected and right Inspector is not already open) ── */}
       {previewItem && !isInspectorOpen && (
-        <div className="w-80 min-w-[300px] border-r border-[var(--mac-border)] flex flex-col h-full mac-sidebar p-4 select-none flex-shrink-0 transition-colors duration-200">
+        <div className="w-72 min-w-[270px] border-r border-[var(--mac-border)] flex flex-col h-full mac-sidebar p-3.5 overflow-y-auto select-none flex-shrink-0 transition-colors duration-200">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-[var(--mac-text-muted)] uppercase tracking-wider">Preview</span>
             <button
@@ -571,7 +582,17 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="aspect-video w-full bg-black/10 dark:bg-black/60 rounded-xl overflow-hidden flex items-center justify-center relative shadow-sm border border-[var(--mac-border)] mb-4">
+          <div
+            className={`w-full bg-black/10 dark:bg-black/60 rounded-xl overflow-hidden flex items-center justify-center relative shadow-sm border border-[var(--mac-border)] mb-3.5 ${
+              !isRawExtension(previewItem.ext) &&
+              !isPhotoExtension(previewItem.ext) &&
+              !isVideoExtension(previewItem.ext) &&
+              !previewItem.isDir &&
+              isPreviewableDocument(previewItem.ext)
+                ? 'h-60'
+                : 'aspect-video'
+            }`}
+          >
             {isRawExtension(previewItem.ext) ? (
               previewThumb ? (
                 <img
@@ -611,7 +632,7 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
             ) : previewItem.isDir ? (
               <MacFolderIcon size={80} />
             ) : (
-              <MacDocumentIcon size={76} ext={previewItem.ext} />
+              <DocumentPreviewBox item={previewItem} iconSize={76} />
             )}
 
             {isVideoExtension(previewItem.ext) && previewDuration > 0 && (
@@ -646,7 +667,11 @@ export const ExplorerColumns: React.FC<ExplorerColumnsProps> = ({
               className="w-full py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
             >
               <Maximize2 className="w-4 h-4" />
-              <span>Open Studio Viewer & Zoom</span>
+              <span>
+                {isPhotoExtension(previewItem.ext) || isVideoExtension(previewItem.ext) || isRawExtension(previewItem.ext)
+                  ? 'Open Studio Viewer & Zoom'
+                  : 'Open File'}
+              </span>
             </button>
           </div>
         </div>
